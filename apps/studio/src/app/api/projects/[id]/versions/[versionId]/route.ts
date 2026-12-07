@@ -8,7 +8,7 @@ export async function GET(_req: Request, { params }: Ctx) {
   return handle(async () => {
     const { id, versionId } = await params;
     const v = await repo().getVersion(id, versionId);
-    if (!v) throw new NotFoundError("Version not found");
+    if (!v) throw new NotFoundError("Version introuvable");
     return json(v);
   });
 }

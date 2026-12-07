@@ -29,13 +29,13 @@ test("build a page, edit properties, see code, autosave and reload", async ({ pa
   await expect(button).toHaveText("Découvrir nos services");
 
   // Edit the text from the properties panel.
-  const text = p.getByTestId("properties").getByLabel("Text", { exact: true });
+  const text = p.getByTestId("properties").getByLabel("Texte", { exact: true });
   await text.fill("Nous contacter");
   await text.blur();
   await expect(button).toHaveText("Nous contacter");
 
   // Change the radius through a token.
-  const radius = p.getByTestId("properties").getByLabel("Radius", { exact: true });
+  const radius = p.getByTestId("properties").getByLabel("Arrondi", { exact: true });
   await radius.fill("full");
   await radius.press("Enter");
 
@@ -83,15 +83,15 @@ test("code to design sync, syntax errors and preserved custom code", async ({ pa
 
   // Syntax error: shown with a position, design untouched.
   await p.keyboard.insertText("<div");
-  await expect(p.getByTestId("code-panel").getByRole("status")).toContainText("Line");
+  await expect(p.getByTestId("code-panel").getByRole("status")).toContainText("Ligne");
   await expect(h1).toHaveText("Bonjour depuis le code");
 
   // Out-of-scope code is preserved and the canvas is paused.
   await setCode(p, page(`{["a", "b"].map((x) => <p key={x}>{x}</p>)}`));
-  await expect(p.getByText("Visual sync paused")).toBeVisible();
+  await expect(p.getByText("Synchro visuelle en pause")).toBeVisible();
   await expect(p.getByTestId("code-panel")).toContainText(".map(");
-  await p.getByRole("button", { name: "Discard code & resume" }).click();
-  await expect(p.getByText("Visual sync paused")).toHaveCount(0);
+  await p.getByRole("button", { name: "Abandonner le code et reprendre" }).click();
+  await expect(p.getByText("Synchro visuelle en pause")).toHaveCount(0);
   await expect(h1).toHaveText("Bonjour depuis le code");
 });
 
@@ -100,7 +100,7 @@ test("responsive overrides generate max-* variants", async ({ page: p }) => {
   await p.getByTestId("tab-components").click();
   await p.getByTestId("tpl-grid").click();
   await p.getByRole("radio", { name: "Mobile" }).click();
-  const gap = p.getByTestId("properties").getByLabel("gap");
+  const gap = p.getByTestId("properties").getByLabel("Écart");
   await gap.fill("8");
   await gap.press("Enter");
   await p.getByTestId("mode-code").click();
@@ -129,10 +129,75 @@ test("preview runs in an isolated sandbox", async ({ page: p }) => {
   await p.getByTestId("tab-components").click();
   await p.getByTestId("tpl-cta").click();
   await p.getByTestId("mode-preview").click();
-  const frame = p.locator('iframe[title="Page preview"]');
+  const frame = p.locator('iframe[title="Aperçu de la page"]');
   await expect(frame).toHaveAttribute("sandbox", "allow-scripts");
-  const h2 = p.frameLocator('iframe[title="Page preview"]').locator("h2");
+  const h2 = p.frameLocator('iframe[title="Aperçu de la page"]').locator("h2");
   await expect(h2).toHaveText("Prêt à vous lancer ?");
   // Tailwind compiled the generated classes inside the sandbox.
   await expect(h2).toHaveCSS("color", "rgb(255, 255, 255)");
+});
+
+test("animations: library, custom timeline, triggers and real code", async ({ page: p }) => {
+  await newProject(p, "E2E Animations");
+  await p.getByTestId("tab-components").click();
+  await p.getByTestId("tpl-heading").click();
+  const h2 = p.locator("[data-sf-frame] h2");
+  await expect(h2).toBeVisible();
+
+  // Apply a built-in effect from the library to the selected element.
+  await p.getByTestId("tab-animations").click();
+  const pop = p.getByTestId("anim-pop");
+  await pop.hover();
+  await pop.getByRole("button", { name: "Appliquer" }).click();
+  const props = p.getByTestId("properties");
+  await expect(props.getByLabel("Effet d'animation")).toHaveValue("pop");
+
+  // Loop it on hover, twice, back and forth.
+  await props.getByLabel("Déclencheur").selectOption("hover");
+  await props.getByLabel("Répétitions").selectOption("0");
+  await props.getByLabel("Sens de lecture").selectOption("alternate");
+  await p.getByTestId("mode-split").click();
+  await expect(p.getByTestId("code-panel")).toContainText("motion-safe:hover:animate-[sf-pop_500ms_ease-out_0ms_infinite_alternate_both]");
+  await p.getByTestId("mode-design").click();
+
+  // Customize: creates an editable timeline and switches the element to it.
+  await props.getByRole("button", { name: "Personnaliser" }).click();
+  const editor = p.getByTestId("timeline-editor");
+  await expect(editor).toBeVisible();
+  await expect(editor.getByRole("button", { name: /^Étape/ })).toHaveCount(3);
+
+  // Add a step by double-clicking the track, then animate its rotation.
+  const track = editor.getByTestId("timeline-track");
+  const box = (await track.boundingBox())!;
+  await p.mouse.dblclick(box.x + box.width * 0.3, box.y + box.height / 2);
+  await expect(editor.getByRole("button", { name: /^Étape/ })).toHaveCount(4);
+  await expect(editor.getByLabel("Position de l'étape (%)")).toHaveValue("30");
+  await editor.getByRole("checkbox", { name: "Rotation" }).check();
+  const rot = editor.getByLabel("Rotation (°)");
+  await rot.fill("15");
+  await rot.press("Enter");
+
+  // Rename: CSS name and references follow.
+  const name = editor.getByLabel("Nom de l'animation");
+  await name.fill("Entrée héro");
+  await name.press("Enter");
+
+  await p.getByTestId("mode-split").click();
+  await expect(p.getByTestId("code-panel")).toContainText("animate-[sf-entree-hero_500ms");
+  await waitSaved(p);
+
+  // The export ships the keyframes in globals.css.
+  const projectId = p.url().split("/").pop()!;
+  const res = await p.request.get(`/api/projects/${projectId}/export?format=json`);
+  const doc = await res.json();
+  const def = doc.project.animations[0];
+  expect(def.name).toBe("entree-hero");
+  expect(def.keyframes.find((k: { offset: number }) => k.offset === 30).rotate).toBe(15);
+});
+
+test("interface is in French", async ({ page: p }) => {
+  await newProject(p, "E2E Français");
+  await expect(p.getByText("Aucun élément sélectionné")).toBeVisible();
+  await expect(p.getByTestId("save-status")).toContainText(/Enregistr/);
+  await expect(p.getByTestId("export")).toHaveText("Exporter");
 });

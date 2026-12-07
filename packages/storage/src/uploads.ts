@@ -50,14 +50,14 @@ export interface ValidatedUpload {
 
 export function validateUpload(originalName: string, declaredMime: string, bytes: Uint8Array): ValidatedUpload {
   const m = /^(.*)\.([A-Za-z0-9]+)$/.exec(originalName.trim());
-  if (!m) throw new UploadError("File has no extension");
+  if (!m) throw new UploadError("Le fichier n'a pas d'extension");
   const ext = m[2]!.toLowerCase();
   const spec = FORMATS.find((f) => f.ext.includes(ext));
-  if (!spec) throw new UploadError(`Unsupported file type .${ext}`);
-  if (declaredMime && !spec.mime.includes(declaredMime)) throw new UploadError(`MIME type ${declaredMime} does not match .${ext}`);
-  if (bytes.byteLength === 0) throw new UploadError("Empty file");
-  if (bytes.byteLength > spec.maxBytes) throw new UploadError(`File too large (max ${spec.maxBytes / MB} MB)`);
-  if (!spec.check(bytes)) throw new UploadError(ext === "svg" ? "SVG contains active or external content" : `File content is not a valid .${ext}`);
+  if (!spec) throw new UploadError(`Type de fichier non pris en charge : .${ext}`);
+  if (declaredMime && !spec.mime.includes(declaredMime)) throw new UploadError(`Le type MIME ${declaredMime} ne correspond pas à .${ext}`);
+  if (bytes.byteLength === 0) throw new UploadError("Fichier vide");
+  if (bytes.byteLength > spec.maxBytes) throw new UploadError(`Fichier trop lourd (max ${spec.maxBytes / MB} Mo)`);
+  if (!spec.check(bytes)) throw new UploadError(ext === "svg" ? "Le SVG contient du contenu actif ou externe" : `Le contenu du fichier n’est pas un .${ext} valide`);
   const safeBaseName = m[1]!.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "asset";
   return { kind: spec.kind, ext: ext === "jpeg" ? "jpg" : ext, mime: spec.mime[0]!, safeBaseName };
 }

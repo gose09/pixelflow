@@ -91,7 +91,7 @@ export class FileProjectRepository implements ProjectRepository {
     const valid = loadProject(project);
     return this.withLock(valid.id, async () => {
       const current = (await readJson(path.join(this.dir(valid.id), "project.json"))) as Project | null;
-      if (!current) throw new NotFoundError("Project not found");
+      if (!current) throw new NotFoundError("Projet introuvable");
       if (opts.expectedUpdatedAt && current.updatedAt !== opts.expectedUpdatedAt) throw new ConflictError(current.updatedAt);
       const saved: Project = { ...valid, createdAt: current.createdAt, updatedAt: new Date().toISOString() };
       await atomicWrite(path.join(this.dir(valid.id), "project.json"), JSON.stringify(saved));
@@ -130,7 +130,7 @@ export class FileProjectRepository implements ProjectRepository {
   async createVersion(projectId: string, label: string): Promise<VersionSummary> {
     return this.withLock(projectId, async () => {
       const current = await readJson(path.join(this.dir(projectId), "project.json"));
-      if (!current) throw new NotFoundError("Project not found");
+      if (!current) throw new NotFoundError("Projet introuvable");
       const version: VersionSummary = { id: newId("v_"), label: label.trim().slice(0, 80) || "Version", createdAt: new Date().toISOString() };
       const dir = path.join(this.dir(projectId), "versions");
       await atomicWrite(path.join(dir, `${version.id}.json`), JSON.stringify(current));

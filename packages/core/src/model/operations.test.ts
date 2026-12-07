@@ -72,7 +72,7 @@ describe("page operations", () => {
     const project = createProject("P");
     const bad = JSON.parse(JSON.stringify(project));
     bad.pages[0].nodes[bad.pages[0].rootId].children.push("ghost");
-    expect(() => loadProject(bad)).toThrow(/Invalid project structure/);
-    expect(() => loadProject({ ...project, schemaVersion: 99 })).toThrow(/newer/);
+    expect(() => loadProject(bad)).toThrow(/Structure de projet invalide/);
+    expect(() => loadProject({ ...project, schemaVersion: 99 })).toThrow(/plus récente/);
   });
 });

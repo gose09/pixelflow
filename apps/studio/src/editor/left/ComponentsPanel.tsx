@@ -9,8 +9,8 @@ import { beginDrag } from "../canvas/dnd";
 import { currentPage, useEditor } from "../store";
 
 const CATEGORY_LABEL: Record<TemplateCategory, string> = {
-  basic: "Basic", layout: "Layout", navigation: "Navigation", hero: "Hero sections", content: "Content",
-  commerce: "Commerce", forms: "Forms", footer: "Footer",
+  basic: "Éléments de base", layout: "Mise en page", navigation: "Navigation", hero: "Sections hero", content: "Contenu",
+  commerce: "Commerce", forms: "Formulaires", footer: "Pied de page",
 };
 const ORDER: TemplateCategory[] = ["layout", "basic", "navigation", "hero", "content", "commerce", "forms", "footer"];
 
@@ -28,18 +28,18 @@ export function ComponentsPanel() {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="relative p-2">
         <Search className="pointer-events-none absolute left-4 top-1/2 size-3 -translate-y-1/2 text-muted" />
-        <TextInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search components" className="pl-6" aria-label="Search components" onKeyDown={(e) => e.stopPropagation()} />
+        <TextInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un composant" className="pl-6" aria-label="Rechercher un composant" onKeyDown={(e) => e.stopPropagation()} />
       </div>
       <div className="flex-1 overflow-auto px-2 pb-3">
         <SaveAsComponent />
         {custom.filter((c) => match(c.name)).length > 0 && (
-          <Group title="My components">
+          <Group title="Mes composants">
             {custom.filter((c) => match(c.name)).map((c) => (
-              <Item key={c.id} label={c.name} description={c.category || "Custom"}
+              <Item key={c.id} label={c.name} description={c.category || "Personnalisé"}
                 onPointerDown={(e) => beginDrag(e, { kind: "custom", componentId: c.id, label: c.name })}
                 onClick={() => insert({ kind: "custom", componentId: c.id }, c.name)}
                 extra={
-                  <button type="button" aria-label={`Delete ${c.name}`} className="rounded p-1 text-muted opacity-0 hover:text-danger group-hover:opacity-100"
+                  <button type="button" aria-label={`Supprimer ${c.name}`} className="rounded p-1 text-muted opacity-0 hover:text-danger group-hover:opacity-100"
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={(e) => { e.stopPropagation(); useEditor.getState().commit("Delete component", (p) => { p.components = p.components.filter((x) => x.id !== c.id); }); }}>
                     <Trash2 className="size-3" />
@@ -89,7 +89,7 @@ function Item({ label, description, onPointerDown, onClick, extra, testId }: {
       onPointerDown={onPointerDown}
       onClick={onClick}
       onKeyDown={(e) => e.key === "Enter" && onClick()}
-      title="Drag to the canvas or layers, or click to insert"
+      title="Glissez sur le canvas ou les calques, ou cliquez pour insérer"
       className="group flex cursor-grab select-none items-center gap-2 rounded-md border border-transparent px-2 py-1.5 hover:border-line hover:bg-panel-2 active:cursor-grabbing"
     >
       <div className="min-w-0 flex-1">
@@ -109,17 +109,17 @@ function SaveAsComponent() {
   if (!page || !id || id === page.rootId) return null;
   const node = page.nodes[id];
   const save = () => {
-    const name = window.prompt("Component name", node?.name ?? "My component")?.trim();
+    const name = window.prompt("Nom du composant", node?.name ?? "Mon composant")?.trim();
     if (!name) return;
     const frag = extractFragment(page, id);
     useEditor.getState().commit("Save component", (p) => {
-      p.components.push({ id: newId("cmp_"), name: name.slice(0, 80), category: "Custom", rootId: frag.rootId, nodes: frag.nodes, createdAt: new Date().toISOString() });
+      p.components.push({ id: newId("cmp_"), name: name.slice(0, 80), category: "Personnalisé", rootId: frag.rootId, nodes: frag.nodes, createdAt: new Date().toISOString() });
     });
-    useEditor.getState().notify(`Saved "${name}" to My components`, "ok");
+    useEditor.getState().notify(`« ${name} » ajouté à Mes composants`, "ok");
   };
   return (
     <Button variant="outline" size="sm" className="mb-1 w-full" onClick={save}>
-      <Bookmark className="size-3" /> Save selection as component
+      <Bookmark className="size-3" /> Enregistrer la sélection comme composant
     </Button>
   );
 }

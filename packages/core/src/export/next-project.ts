@@ -7,7 +7,7 @@ import { collectIcons, iconImportLine, jsxString, pageComponentName, renderNode,
 import { assetFileName, BUILTIN_ASSETS } from "../model/assets";
 import type { Page, Project } from "../model/schema";
 import { toComponentName } from "../security/sanitize";
-import { ANIMATION_KEYFRAMES_CSS } from "../tailwind/node-classes";
+import { animationKeyframes, projectAnimationCss } from "../model/animations";
 import { exportProjectJson } from "./json";
 
 export type FileContent = string | Uint8Array;
@@ -69,8 +69,8 @@ function globalsCss(project: Project): string {
     `}`,
     ``,
     ...fontFaces.flatMap((f) => [f, ""]),
-    `/* Animation presets used by animate-[sf-*] classes */`,
-    ANIMATION_KEYFRAMES_CSS,
+    `/* Animation timelines used by animate-[sf-*] classes (built-in + project) */`,
+    projectAnimationCss(project),
     ``,
   ].join("\n");
 }
@@ -177,7 +177,7 @@ Ce site a été conçu dans StudioFlow puis exporté. Conventions à respecter :
 - Next.js App Router, TypeScript strict, Tailwind CSS v4 (pas de tailwind.config : les tokens sont dans \`app/globals.css\` via \`@theme\`).
 - Responsive desktop-first : styles de base = desktop, \`max-lg:\` = tablette (<1024px), \`max-md:\` = mobile (<768px).
 - Couleurs de marque : utiliser les tokens (\`bg-primary\`, \`text-primary-foreground\`…) plutôt que des valeurs brutes.
-- Animations : classes \`animate-[sf-<preset>_<durée>_<easing>_<délai>_both]\` + \`motion-reduce:animate-none\` (keyframes dans globals.css).
+- Animations : classes \`animate-[sf-<nom>_<durée>_<easing>_<délai>[_<répétitions>][_<direction>]_both]\` + \`motion-reduce:animate-none\` ; déclencheurs scroll via \`[animation-timeline:view()]\`, survol via \`motion-safe:hover:animate-[…]\`. Les timelines (keyframes) sont dans globals.css.
 - \`design/design.json\` décrit le design source (pages, arbres de composants, breakpoints, assets). Le consulter avant de restructurer une page.
 - Les images sont dans \`public/assets/\` ; ne pas renommer les fichiers sans mettre à jour les références.
 `;
@@ -244,7 +244,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     const refs = page.codeOverride ? new Map<string, string>() : extractComponents(project, page, registry);
     const dir = page.path === "/" ? "app" : `app${page.path}`;
     files[`${dir}/page.tsx`] = pageFile(project, page, refs);
-    if (page.codeOverride) warnings.push(`Page "${page.name}" uses preserved custom code (outside the visual scope).`);
+    if (page.codeOverride) warnings.push(`La page « ${page.name} » utilise du code personnalisé conservé (hors périmètre visuel).`);
+    for (const n of Object.values(page.nodes)) {
+      if (n.animation && !animationKeyframes(n.animation.preset, project))
+        warnings.push(`Animation inconnue « ${n.animation.preset} » sur la page « ${page.name} ».`);
+    }
   }
   for (const c of registry.values()) files[`components/${c.name}.tsx`] = c.code.replace("__NAME__", c.name);
 
@@ -253,7 +257,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   for (const asset of project.assets) {
     const bytes = await options.readAsset(asset.fileName);
     if (bytes) files[`public/assets/${asset.fileName}`] = bytes;
-    else warnings.push(`Asset "${asset.name}" (${asset.fileName}) is missing from storage.`);
+    else warnings.push(`Le fichier « ${asset.name} » (${asset.fileName}) est introuvable dans le stockage.`);
   }
   const referenced = new Set<string>();
   for (const page of project.pages) {
@@ -268,7 +272,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     if (known.has(f)) continue;
     const builtin = BUILTIN_ASSETS[f];
     if (builtin) files[`public/assets/${f}`] = builtin.content;
-    else warnings.push(`Broken asset reference: /assets/${f}`);
+    else warnings.push(`Référence de fichier cassée : /assets/${f}`);
   }
 
   files["design/design.json"] = JSON.stringify(exportProjectJson(project, options.generator), null, 2) + "\n";

@@ -87,6 +87,7 @@ export function createServer(repo: ProjectRepository): McpServer {
       id: p.id, name: p.name, schemaVersion: p.schemaVersion, createdAt: p.createdAt, updatedAt: p.updatedAt,
       settings: p.settings, breakpoints: p.breakpoints, tokens: p.tokens,
       pages: p.pages.map(pageSummary),
+      animations: p.animations.map((a) => ({ name: a.name, label: a.label, css: `@keyframes sf-${a.name}`, steps: a.keyframes.length })),
       assets: p.assets.length, customComponents: p.components.map((c) => ({ id: c.id, name: c.name })),
     });
   }));

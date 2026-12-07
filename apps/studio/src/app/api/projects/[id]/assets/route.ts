@@ -13,11 +13,11 @@ export async function POST(req: Request, { params }: Ctx) {
   return handle(async () => {
     const { id } = await params;
     const project = await repo().get(id);
-    if (!project) throw new NotFoundError("Project not found");
+    if (!project) throw new NotFoundError("Projet introuvable");
     const form = await req.formData();
     const file = form.get("file");
     const folder = String(form.get("folder") ?? "").replace(/[^\w -]/g, "").slice(0, 120);
-    if (!(file instanceof File)) throw new UploadError("Missing file");
+    if (!(file instanceof File)) throw new UploadError("Fichier manquant");
     const bytes = new Uint8Array(await file.arrayBuffer());
     const v = validateUpload(file.name, file.type, bytes);
     const taken = new Set(project.assets.map((a) => a.fileName));

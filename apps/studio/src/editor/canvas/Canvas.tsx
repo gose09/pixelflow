@@ -197,10 +197,10 @@ function OverrideBanner({ reason }: { reason: string }) {
     <div className="absolute inset-x-3 top-3 z-20 flex items-start gap-3 rounded-lg border border-warn/40 bg-panel-2/95 p-3 text-xs shadow-xl backdrop-blur">
       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warn" />
       <div className="flex-1">
-        <p className="font-medium text-fg">Visual sync paused: this page contains custom code</p>
-        <p className="mt-0.5 text-2xs text-muted">{reason}. Your code is preserved and used for export. The canvas shows the last visual version.</p>
+        <p className="font-medium text-fg">Synchro visuelle en pause : cette page contient du code personnalisé</p>
+        <p className="mt-0.5 text-2xs text-muted">{reason}. Votre code est conservé et utilisé à l'export. Le canvas affiche la dernière version visuelle.</p>
       </div>
-      <Button variant="outline" size="sm" onClick={revert}>Discard code &amp; resume</Button>
+      <Button variant="outline" size="sm" onClick={revert}>Abandonner le code et reprendre</Button>
     </div>
   );
 }

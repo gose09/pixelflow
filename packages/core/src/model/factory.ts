@@ -2,7 +2,7 @@ import { newId } from "./ids";
 import { SCHEMA_VERSION, type Breakpoint, type NodeType, type Page, type Project, type SFNode } from "./schema";
 
 export const DEFAULT_BREAKPOINTS: Breakpoint[] = [
-  { id: "tablet", label: "Tablet", below: 1024, previewWidth: 768 },
+  { id: "tablet", label: "Tablette", below: 1024, previewWidth: 768 },
   { id: "mobile", label: "Mobile", below: 768, previewWidth: 375 },
 ];
 
@@ -57,6 +57,7 @@ export function createProject(name: string): Project {
     },
     assets: [],
     components: [],
+    animations: [],
     pages: [createPage("Home", "/", true)],
     settings: { lang: "fr" },
   };

@@ -77,7 +77,7 @@ export function copySelection() {
   const id = page && topLevelSelection(page, s.selection).find((i) => i !== page.rootId);
   if (!page || !id) return;
   s.set("clipboard", extractFragment(page, id));
-  s.notify("Copied");
+  s.notify("Copié");
 }
 
 export function pasteClipboard() {
@@ -100,7 +100,7 @@ export function wrapSelection() {
   if (!ids.length) return;
   const parentId = findParentId(page.nodes, ids[0]!);
   if (!parentId || ids.some((id) => findParentId(page.nodes, id) !== parentId)) {
-    s.notify("Select siblings to group them", "error");
+    s.notify("Sélectionnez des éléments voisins pour les grouper", "error");
     return;
   }
   let wrapperId = "";

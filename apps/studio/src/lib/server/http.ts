@@ -15,10 +15,10 @@ export function handle(fn: () => Promise<Response>): Promise<Response> {
     if (e instanceof ConflictError) return json({ error: e.message, updatedAt: e.currentUpdatedAt }, { status: 409 });
     if (e instanceof ProjectValidationError) return json({ error: e.message, issues: e.issues }, { status: 422 });
     if (e instanceof UploadError) return json({ error: e.message }, { status: 415 });
-    if (e instanceof ZodError) return json({ error: "Invalid request", issues: e.issues.map((i) => i.message) }, { status: 400 });
-    if (e instanceof SyntaxError) return json({ error: "Malformed JSON" }, { status: 400 });
+    if (e instanceof ZodError) return json({ error: "Requête invalide", issues: e.issues.map((i) => i.message) }, { status: 400 });
+    if (e instanceof SyntaxError) return json({ error: "JSON mal formé" }, { status: 400 });
     console.error(e);
-    return json({ error: "Internal error" }, { status: 500 });
+    return json({ error: "Erreur interne" }, { status: 500 });
   });
 }
 

@@ -54,15 +54,34 @@ export const CONTAINER_TAGS = [
 ] as const;
 export const TEXT_TAGS = ["p", "span", "div", "blockquote", "li", "small", "strong", "em", "figcaption"] as const;
 
+/** Built-in animation timelines (keyframes in `model/animations.ts`). */
 export const ANIMATION_PRESETS = [
   "fade-in", "fade-out", "slide-up", "slide-down", "slide-left", "slide-right", "scale-in",
+  "zoom-in", "zoom-out", "blur-in", "rotate-in", "pop", "flip-in",
+  "pulse", "bounce", "float", "shake", "wiggle", "spin", "heartbeat",
 ] as const;
+/** Name of an animation timeline (built-in or project-defined). CSS name: `sf-<name>`. */
+export const ANIMATION_NAME_RE = /^[a-z][a-z0-9-]{0,39}$/;
+/**
+ * - load: plays once the page is loaded
+ * - scroll: plays while the element enters the viewport (scroll-driven)
+ * - scrub: progress follows the scroll position while the element crosses the viewport
+ * - hover: plays while the pointer is over the element
+ */
+export const ANIMATION_TRIGGERS = ["load", "scroll", "scrub", "hover"] as const;
+export const ANIMATION_EASINGS = [
+  "linear", "ease", "ease-in", "ease-out", "ease-in-out", "back-out", "back-in-out", "expo-out", "expo-in-out",
+] as const;
+export const ANIMATION_DIRECTIONS = ["normal", "reverse", "alternate", "alternate-reverse"] as const;
 export const zAnimation = z.object({
-  preset: z.enum(ANIMATION_PRESETS),
-  trigger: z.enum(["load", "scroll"]),
-  duration: z.number().int().min(50).max(10000),
-  delay: z.number().int().min(0).max(10000),
-  easing: z.enum(["linear", "ease-in", "ease-out", "ease-in-out"]),
+  preset: z.string().regex(ANIMATION_NAME_RE),
+  trigger: z.enum(ANIMATION_TRIGGERS),
+  duration: z.number().int().min(50).max(20000),
+  delay: z.number().int().min(0).max(20000),
+  easing: z.enum(ANIMATION_EASINGS),
+  /** Number of plays; 0 = infinite. Absent = 1. */
+  iterations: z.number().int().min(0).max(100).optional(),
+  direction: z.enum(ANIMATION_DIRECTIONS).optional(),
 });
 export type Animation = z.infer<typeof zAnimation>;
 
@@ -153,6 +172,31 @@ export const zCustomComponent = z.object({
 });
 export type CustomComponent = z.infer<typeof zCustomComponent>;
 
+/** Animatable channels of a keyframe (all optional: absent = not animated at that step). */
+export const KEYFRAME_PROPS = ["opacity", "x", "y", "scale", "rotate", "blur"] as const;
+export type KeyframeProp = (typeof KEYFRAME_PROPS)[number];
+export const zKeyframe = z.object({
+  /** Position on the timeline, in % (0–100). */
+  offset: z.number().min(0).max(100),
+  opacity: z.number().min(0).max(1).optional(),
+  /** Translation in px. */
+  x: z.number().min(-5000).max(5000).optional(),
+  y: z.number().min(-5000).max(5000).optional(),
+  scale: z.number().min(0).max(20).optional(),
+  /** Degrees. */
+  rotate: z.number().min(-3600).max(3600).optional(),
+  /** Blur radius in px. */
+  blur: z.number().min(0).max(200).optional(),
+});
+export type Keyframe = z.infer<typeof zKeyframe>;
+export const zAnimationDef = z.object({
+  id: zId,
+  name: z.string().regex(ANIMATION_NAME_RE),
+  label: z.string().min(1).max(60),
+  keyframes: z.array(zKeyframe).min(2).max(24),
+});
+export type AnimationDef = z.infer<typeof zAnimationDef>;
+
 export const zProject = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
   id: zId,
@@ -163,6 +207,8 @@ export const zProject = z.object({
   tokens: zTokens,
   assets: z.array(zAsset),
   components: z.array(zCustomComponent),
+  /** Project-defined animation timelines (Webflow-like custom interactions). */
+  animations: z.array(zAnimationDef).max(200).default([]),
   pages: z.array(zPage).min(1).max(100),
   settings: z.object({ lang: z.string().regex(/^[a-z]{2}(-[A-Z]{2})?$/) }),
 });

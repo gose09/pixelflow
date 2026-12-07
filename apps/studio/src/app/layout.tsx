@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "StudioFlow",
-  description: "Visual website builder with real-time React/Tailwind code",
+  description: "Éditeur visuel de sites web avec code React/Tailwind en temps réel",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

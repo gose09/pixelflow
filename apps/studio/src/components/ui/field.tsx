@@ -115,9 +115,9 @@ export function Row({ label, children, indicator, onReset }: { label: string; ch
     <div className="grid grid-cols-[64px_1fr] items-center gap-2">
       <span className="flex items-center gap-1 truncate text-2xs text-muted">
         {indicator === "set" ? (
-          <button type="button" title="Reset" onClick={onReset} className="size-1.5 shrink-0 rounded-full bg-accent hover:ring-2 hover:ring-accent/40" />
+          <button type="button" title="Réinitialiser" onClick={onReset} className="size-1.5 shrink-0 rounded-full bg-accent hover:ring-2 hover:ring-accent/40" />
         ) : indicator === "inherited" ? (
-          <span title="Inherited from a larger breakpoint" className="size-1.5 shrink-0 rounded-full border border-warn" />
+          <span title="Hérité d'une taille d'écran plus grande" className="size-1.5 shrink-0 rounded-full border border-warn" />
         ) : null}
         {label}
       </span>

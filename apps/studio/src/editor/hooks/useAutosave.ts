@@ -44,7 +44,7 @@ export function useAutosave() {
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 409) {
-        useEditor.getState().set("save", { status: "conflict", error: "This project was modified in another tab or process." });
+        useEditor.getState().set("save", { status: "conflict", error: "Ce projet a été modifié dans un autre onglet ou processus." });
         return;
       }
       if (!res.ok) throw new Error(data.issues?.join(", ") || data.error || `HTTP ${res.status}`);

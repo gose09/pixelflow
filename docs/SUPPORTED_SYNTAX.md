@@ -61,8 +61,11 @@ texte deviennent des `<span>`.
   espacements, typographie, couleurs (palette Tailwind, tokens du projet, valeurs arbitraires
   `[#hex]`), dégradés, bordures, rayons, ombres, opacité, transitions, transformations, et leurs
   variantes `hover:` et `max-lg:` / `max-md:` / `max-[Npx]:` (breakpoints du projet).
-- Animations : `animate-[sf-<preset>_<durée>_<easing>_<délai>_both]`, `motion-reduce:animate-none`,
-  `[animation-timeline:view()]`.
+- Animations : `animate-[sf-<nom>_<durée>ms_<courbe>_<délai>ms[_<répétitions>|_infinite][_<sens>]_both]`
+  avec `motion-reduce:animate-none` ; apparition au scroll : `[animation-timeline:view()]
+  [animation-range:entry_0%_cover_30%]` ; suivi du scroll : `[animation-range:cover_0%_cover_100%]` ;
+  survol : `motion-safe:hover:animate-[…]`. Les courbes non standard s'écrivent `cubic-bezier(…)`
+  (ex. `cubic-bezier(0.34,1.56,0.64,1)` = rebond léger).
 - Toute autre classe valide (y compris mobile-first `sm:`/`md:`/`lg:`, `focus:`, `dark:`…) est
   **conservée** dans les « classes libres » de l'élément, avec un avertissement : elle s'applique
   dans l'aperçu et l'export mais n'est pas éditable visuellement.

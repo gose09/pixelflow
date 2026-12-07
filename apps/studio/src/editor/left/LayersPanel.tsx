@@ -14,12 +14,17 @@ const ICONS: Record<SFNode["type"], ComponentType<{ className?: string }>> = {
   icon: Shapes, divider: Minus, spacer: MoveVertical, form: PanelTop, input: FormInput, textarea: FormInput, label: Type,
 };
 
+export const TYPE_LABELS: Record<SFNode["type"], string> = {
+  container: "Conteneur", heading: "Titre", text: "Texte", button: "Bouton", link: "Lien", image: "Image", video: "Vidéo",
+  icon: "Icône", divider: "Séparateur", spacer: "Espace", form: "Formulaire", input: "Champ", textarea: "Zone de texte", label: "Étiquette",
+};
+
 export function layerLabel(n: SFNode): string {
   if (n.name) return n.name;
   if (n.props.text) return n.props.text.slice(0, 40);
-  if (n.type === "container") return n.tag && n.tag !== "div" ? n.tag : "Container";
-  if (n.type === "icon") return n.props.icon ?? "Icon";
-  return n.type[0]!.toUpperCase() + n.type.slice(1);
+  if (n.type === "container") return n.tag && n.tag !== "div" ? n.tag : "Conteneur";
+  if (n.type === "icon") return n.props.icon ?? "Icône";
+  return TYPE_LABELS[n.type];
 }
 
 export function LayersPanel() {
@@ -57,7 +62,7 @@ export function LayersPanel() {
       return next;
     });
   return (
-    <div className="flex-1 overflow-auto py-1" role="tree" aria-label="Layers" data-testid="layers">
+    <div className="flex-1 overflow-auto py-1" role="tree" aria-label="Calques" data-testid="layers">
       <LayerRow page={page} id={page.rootId} depth={0} collapsed={collapsed} toggle={toggle} />
     </div>
   );
@@ -102,7 +107,7 @@ function LayerRow({ page, id, depth, collapsed, toggle }: { page: Page; id: stri
       >
         <button
           type="button"
-          aria-label={open ? "Collapse" : "Expand"}
+          aria-label={open ? "Replier" : "Déplier"}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => toggle(id)}
           className={cn("flex size-4 items-center justify-center rounded text-muted hover:text-fg", !node.children.length && "invisible")}
@@ -115,7 +120,7 @@ function LayerRow({ page, id, depth, collapsed, toggle }: { page: Page; id: stri
             autoFocus
             defaultValue={node.name ?? ""}
             placeholder={layerLabel(node)}
-            aria-label="Rename layer"
+            aria-label="Renommer le calque"
             className="h-5 min-w-0 flex-1 rounded border border-accent bg-panel-2 px-1 text-xs outline-none"
             onPointerDown={(e) => e.stopPropagation()}
             onKeyDown={(e) => {
@@ -134,12 +139,12 @@ function LayerRow({ page, id, depth, collapsed, toggle }: { page: Page; id: stri
         )}
         {!isRoot && (
           <span className={cn("flex items-center gap-0.5", !(node.editor.hidden || node.editor.locked) && "opacity-0 group-hover:opacity-100")}>
-            <button type="button" aria-label={node.editor.locked ? "Unlock" : "Lock"} title={node.editor.locked ? "Unlock" : "Lock"} onPointerDown={(e) => e.stopPropagation()}
+            <button type="button" aria-label={node.editor.locked ? "Déverrouiller" : "Verrouiller"} title={node.editor.locked ? "Déverrouiller" : "Verrouiller"} onPointerDown={(e) => e.stopPropagation()}
               onClick={() => s().commit("Lock", (_p, pg) => setEditorFlag(pg, id, "locked", !node.editor.locked))}
               className="rounded p-0.5 text-muted hover:text-fg">
               {node.editor.locked ? <Lock className="size-3" /> : <Unlock className="size-3" />}
             </button>
-            <button type="button" aria-label={node.editor.hidden ? "Show" : "Hide"} title={node.editor.hidden ? "Show (editor only)" : "Hide in editor"} onPointerDown={(e) => e.stopPropagation()}
+            <button type="button" aria-label={node.editor.hidden ? "Afficher" : "Masquer"} title={node.editor.hidden ? "Afficher (éditeur uniquement)" : "Masquer dans l'éditeur"} onPointerDown={(e) => e.stopPropagation()}
               onClick={() => s().commit("Toggle visibility", (_p, pg) => setEditorFlag(pg, id, "hidden", !node.editor.hidden))}
               className="rounded p-0.5 text-muted hover:text-fg">
               {node.editor.hidden ? <EyeOff className="size-3" /> : <Eye className="size-3" />}

@@ -2,7 +2,7 @@
 
 ## V1 — livrée (ce dépôt)
 Éditeur visuel complet en local : canvas HTML/CSS réel, panneau de propriétés, calques,
-bibliothèque de composants, assets, pages + SEO, responsive desktop-first, animations,
+bibliothèque de composants, assets, pages + SEO, responsive desktop-first, animations façon Webflow (timelines à keyframes, déclencheurs, cascade), interface en français,
 code React/Tailwind en temps réel avec synchronisation bidirectionnelle, aperçu sandboxé,
 autosave + versions, export JSON et Next.js, serveur MCP en lecture seule, tests
 unitaires/intégration/E2E. Détails : [README](../README.md).
@@ -25,6 +25,8 @@ unitaires/intégration/E2E. Détails : [README](../README.md).
 | Collaboration temps réel | ❌ | |
 | Optimisation d'images (redimensionnement, conversion WebP) | ❌ | Les fichiers sont exportés tels quels |
 | Thème clair de l'éditeur | ❌ | |
+| Interactions au clic (ouvrir/fermer, onglets, menu mobile) | ❌ | Nécessite du JavaScript client : prévu via un petit composant `"use client"` généré |
+| Animations 3D (rotateX/Y, perspective) et couleurs animées | ❌ | Les timelines couvrent opacité, déplacement, échelle, rotation, flou |
 
 ## Phase 2 — plateforme
 1. Adaptateur `DrizzleProjectRepository` (PostgreSQL), migrations, assets sur stockage objet (S3 compatible / disque).

@@ -1,7 +1,7 @@
 "use client";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { loadProject } from "@studioflow/core";
-import { Boxes, FileStack, ImageIcon, Layers3, Loader2 } from "lucide-react";
+import { Boxes, FileStack, ImageIcon, Layers3, Loader2, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
@@ -14,6 +14,7 @@ import { SettingsDialog } from "./dialogs/SettingsDialog";
 import { VersionsDialog } from "./dialogs/VersionsDialog";
 import { useAutosave } from "./hooks/useAutosave";
 import { useShortcuts } from "./hooks/useShortcuts";
+import { AnimationsPanel } from "./left/AnimationsPanel";
 import { AssetsPanel } from "./left/AssetsPanel";
 import { ComponentsPanel } from "./left/ComponentsPanel";
 import { LayersPanel } from "./left/LayersPanel";
@@ -36,11 +37,11 @@ export function EditorApp({ projectId }: { projectId: string }) {
       const res = await fetch(`/api/projects/${projectId}`);
       const data = await res.json().catch(() => ({}));
       if (cancelled) return;
-      if (!res.ok) return setError(data.error ?? "Could not load project");
+      if (!res.ok) return setError(data.error ?? "Impossible de charger le projet");
       try {
         useEditor.getState().load(loadProject(data));
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Invalid project");
+        setError(e instanceof Error ? e.message : "Projet invalide");
       }
     })();
     return () => { cancelled = true; };
@@ -56,7 +57,7 @@ export function EditorApp({ projectId }: { projectId: string }) {
     return (
       <div className="flex h-screen flex-col items-center justify-center gap-3 text-sm">
         <p className="text-danger">{error}</p>
-        <Link href="/" className="text-accent-2 underline">Back to projects</Link>
+        <Link href="/" className="text-accent-2 underline">Retour aux projets</Link>
       </div>
     );
   }
@@ -92,9 +93,10 @@ export function EditorApp({ projectId }: { projectId: string }) {
 }
 
 const TABS: { id: LeftTab; label: string; icon: typeof Layers3 }[] = [
-  { id: "layers", label: "Layers", icon: Layers3 },
-  { id: "components", label: "Components", icon: Boxes },
-  { id: "assets", label: "Assets", icon: ImageIcon },
+  { id: "layers", label: "Calques", icon: Layers3 },
+  { id: "components", label: "Composants", icon: Boxes },
+  { id: "assets", label: "Fichiers", icon: ImageIcon },
+  { id: "animations", label: "Animations", icon: Sparkles },
   { id: "pages", label: "Pages", icon: FileStack },
 ];
 
@@ -104,11 +106,10 @@ function LeftPanel() {
     <>
       <div className="flex h-9 shrink-0 items-center gap-0.5 border-b border-line px-1.5" role="tablist">
         {TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} data-testid={`tab-${t.id}`}
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} data-testid={`tab-${t.id}`} title={t.label} aria-label={t.label}
             onClick={() => useEditor.getState().set("leftTab", t.id)}
-            className={cn("flex h-7 flex-1 items-center justify-center gap-1 rounded-md text-2xs font-medium text-muted hover:text-fg", tab === t.id && "bg-panel-3 text-fg")}>
-            <t.icon className="size-3.5" /><span className="hidden 2xl:inline">{t.label}</span>
-            <span className="2xl:hidden">{t.label.slice(0, t.id === "components" ? 4 : 6)}</span>
+            className={cn("flex h-7 min-w-7 items-center justify-center gap-1 rounded-md px-1.5 text-2xs font-medium text-muted hover:text-fg", tab === t.id && "flex-1 bg-panel-3 text-fg")}>
+            <t.icon className="size-3.5 shrink-0" />{tab === t.id && <span className="truncate">{t.label}</span>}
           </button>
         ))}
       </div>
@@ -116,6 +117,7 @@ function LeftPanel() {
         {tab === "layers" && <LayersPanel />}
         {tab === "components" && <ComponentsPanel />}
         {tab === "assets" && <AssetsPanel />}
+        {tab === "animations" && <AnimationsPanel />}
         {tab === "pages" && <PagesPanel />}
       </div>
     </>

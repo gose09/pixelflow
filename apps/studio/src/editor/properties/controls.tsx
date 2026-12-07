@@ -85,7 +85,7 @@ export function ColorField({ k, label }: { k: StyleKey; label: string }) {
         <Popover.Trigger asChild>
           <button
             type="button"
-            aria-label={`${label} color`}
+            aria-label={`Couleur ${label}`}
             className="relative size-6 shrink-0 overflow-hidden rounded-md border border-line-strong"
             style={{ background: css ?? "repeating-conic-gradient(#2a2a30 0 25%, #1a1a1f 0 50%) 50%/8px 8px" }}
           />
@@ -96,7 +96,7 @@ export function ColorField({ k, label }: { k: StyleKey; label: string }) {
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
-      <CommitInput value={f.value} placeholder={f.inherited ?? "none"} onCommit={f.set} ariaLabel={label} className="flex-1" list="sf-colors" />
+      <CommitInput value={f.value} placeholder={f.inherited ?? "aucune"} onCommit={f.set} ariaLabel={label} className="flex-1" list="sf-colors" />
     </Row>
   );
 }
@@ -107,7 +107,7 @@ function ColorPicker({ value, onPick, tokens }: { value?: string; onPick: (v: st
     <div className="flex flex-col gap-3">
       {Object.keys(tokens).length > 0 && (
         <div>
-          <p className="mb-1.5 text-2xs font-medium text-muted">Project tokens</p>
+          <p className="mb-1.5 text-2xs font-medium text-muted">Couleurs du projet</p>
           <div className="flex flex-wrap gap-1">
             {Object.entries(tokens).map(([name, v]) => (
               <button key={name} type="button" title={name} onClick={() => onPick(name)}
@@ -119,7 +119,7 @@ function ColorPicker({ value, onPick, tokens }: { value?: string; onPick: (v: st
         </div>
       )}
       <div>
-        <p className="mb-1.5 text-2xs font-medium text-muted">Tailwind palette</p>
+        <p className="mb-1.5 text-2xs font-medium text-muted">Palette Tailwind</p>
         <div className="flex gap-1">
           {["white", "black", "transparent"].map((c) => (
             <button key={c} type="button" title={c} onClick={() => onPick(c)} className="size-4 rounded-sm border border-line-strong"
@@ -140,11 +140,11 @@ function ColorPicker({ value, onPick, tokens }: { value?: string; onPick: (v: st
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <input type="color" value={hex} onChange={(e) => onPick(e.target.value)} className="h-6 w-10 cursor-pointer rounded border-0 bg-transparent" aria-label="Custom color" />
-        <span className="text-2xs text-muted">Custom</span>
+        <input type="color" value={hex} onChange={(e) => onPick(e.target.value)} className="h-6 w-10 cursor-pointer rounded border-0 bg-transparent" aria-label="Couleur personnalisée" />
+        <span className="text-2xs text-muted">Personnalisée</span>
         {value && (
           <button type="button" onClick={() => onPick(undefined)} className="ml-auto flex items-center gap-1 text-2xs text-muted hover:text-fg">
-            <X className="size-3" /> Clear
+            <X className="size-3" /> Effacer
           </button>
         )}
       </div>
@@ -158,12 +158,12 @@ export function BoxModel() {
   const cell = (k: StyleKey) => <BoxInput k={k} />;
   return (
     <div className="relative rounded-md border border-dashed border-line-strong p-1 text-2xs">
-      <span className="absolute left-1.5 top-0.5 text-[9px] uppercase tracking-wider text-muted">Margin</span>
+      <span className="absolute left-1.5 top-0.5 text-[9px] uppercase tracking-wider text-muted">Marge</span>
       <div className="flex justify-center">{cell(side("margin", "Top"))}</div>
       <div className="flex items-center gap-1">
         {cell(side("margin", "Left"))}
         <div className="relative flex-1 rounded border border-ok/40 bg-ok/5 p-1">
-          <span className="absolute left-1.5 top-0.5 text-[9px] uppercase tracking-wider text-ok/80">Padding</span>
+          <span className="absolute left-1.5 top-0.5 text-[9px] uppercase tracking-wider text-ok/80">Retrait</span>
           <div className="flex justify-center">{cell(side("padding", "Top"))}</div>
           <div className="flex items-center justify-between gap-1">
             {cell(side("padding", "Left"))}

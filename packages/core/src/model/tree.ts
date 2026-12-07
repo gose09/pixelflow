@@ -65,29 +65,29 @@ export interface IntegrityIssue {
 /** Structural checks the Zod schema cannot express: reachability, single parent, no cycles. */
 export function checkTreeIntegrity(nodes: NodeMap, rootId: string): IntegrityIssue[] {
   const issues: IntegrityIssue[] = [];
-  if (!nodes[rootId]) return [{ message: `root ${rootId} missing` }];
+  if (!nodes[rootId]) return [{ message: `racine ${rootId} manquante` }];
   const seen = new Set<string>();
   const walk = (id: string, stack: Set<string>) => {
     if (stack.has(id)) {
-      issues.push({ nodeId: id, message: "cycle detected" });
+      issues.push({ nodeId: id, message: "cycle détecté" });
       return;
     }
     if (seen.has(id)) {
-      issues.push({ nodeId: id, message: "node has multiple parents" });
+      issues.push({ nodeId: id, message: "élément avec plusieurs parents" });
       return;
     }
     const n = nodes[id];
     if (!n) {
-      issues.push({ nodeId: id, message: "dangling child reference" });
+      issues.push({ nodeId: id, message: "référence d'enfant inexistante" });
       return;
     }
-    if (n.id !== id) issues.push({ nodeId: id, message: "node id does not match its key" });
+    if (n.id !== id) issues.push({ nodeId: id, message: "l'id de l'élément ne correspond pas à sa clé" });
     seen.add(id);
     stack.add(id);
     n.children.forEach((c) => walk(c, stack));
     stack.delete(id);
   };
   walk(rootId, new Set());
-  for (const id of Object.keys(nodes)) if (!seen.has(id)) issues.push({ nodeId: id, message: "orphan node" });
+  for (const id of Object.keys(nodes)) if (!seen.has(id)) issues.push({ nodeId: id, message: "élément orphelin" });
   return issues;
 }

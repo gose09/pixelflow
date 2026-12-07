@@ -79,7 +79,7 @@ function stringFromExpression(expr: t.Expression | t.JSXEmptyExpression): string
 
 function jsxName(name: t.JSXOpeningElement["name"]): string {
   if (name.type === "JSXIdentifier") return name.name;
-  throw new Unsupported("Namespaced or member JSX element names are not supported", name);
+  throw new Unsupported("Les noms d'éléments JSX composés (a.b, a:b) ne sont pas pris en charge", name);
 }
 
 function toIR(el: t.JSXElement, icons: Set<string>, pendingName?: string): IRElement {
@@ -88,28 +88,28 @@ function toIR(el: t.JSXElement, icons: Set<string>, pendingName?: string): IREle
   if (isIcon && !icons.has(tag)) {
     throw new Unsupported(
       ICON_SET.has(tag)
-        ? `<${tag}> must be imported from "lucide-react"`
-        : `Custom component <${tag}> is outside the visual scope (only HTML elements and supported lucide icons)`,
+        ? `<${tag}> doit être importé depuis "lucide-react"`
+        : `Le composant personnalisé <${tag}> est hors périmètre visuel (seuls les éléments HTML et les icônes lucide prises en charge le sont)`,
       el,
     );
   }
-  if (!isIcon && !HTML_TAGS.has(tag)) throw new Unsupported(`<${tag}> is not a supported element`, el);
+  if (!isIcon && !HTML_TAGS.has(tag)) throw new Unsupported(`<${tag}> n'est pas un élément pris en charge`, el);
 
   const attrs: Record<string, string | true> = {};
   for (const a of el.openingElement.attributes) {
-    if (a.type === "JSXSpreadAttribute") throw new Unsupported("Spread attributes are not supported", a);
-    if (a.name.type !== "JSXIdentifier") throw new Unsupported("Namespaced attributes are not supported", a);
+    if (a.type === "JSXSpreadAttribute") throw new Unsupported("Les attributs étalés ({...props}) ne sont pas pris en charge", a);
+    if (a.name.type !== "JSXIdentifier") throw new Unsupported("Les attributs avec espace de noms ne sont pas pris en charge", a);
     const name = a.name.name;
-    if (/^on[A-Z]/.test(name)) throw new Unsupported(`Event handler ${name} is outside the visual scope`, a);
-    if (name === "dangerouslySetInnerHTML") throw new Unsupported("dangerouslySetInnerHTML is not allowed", a);
-    if (name === "style") throw new Unsupported("Inline style objects are not supported: use Tailwind classes", a);
+    if (/^on[A-Z]/.test(name)) throw new Unsupported(`Le gestionnaire d'événement ${name} est hors périmètre visuel`, a);
+    if (name === "dangerouslySetInnerHTML") throw new Unsupported("dangerouslySetInnerHTML est interdit", a);
+    if (name === "style") throw new Unsupported("Les objets style en ligne ne sont pas pris en charge : utilisez des classes Tailwind", a);
     if (a.value === null || a.value === undefined) attrs[name] = true;
     else if (a.value.type === "StringLiteral") attrs[name] = a.value.value;
     else if (a.value.type === "JSXExpressionContainer") {
       const s = stringFromExpression(a.value.expression);
-      if (s === null) throw new Unsupported(`Dynamic value for "${name}" is outside the visual scope`, a);
+      if (s === null) throw new Unsupported(`La valeur dynamique de « ${name} » est hors périmètre visuel`, a);
       attrs[name] = s;
-    } else throw new Unsupported(`Unsupported value for "${name}"`, a);
+    } else throw new Unsupported(`Valeur non prise en charge pour « ${name} »`, a);
   }
 
   const children: IRElement[] = [];
@@ -128,7 +128,7 @@ function toIR(el: t.JSXElement, icons: Set<string>, pendingName?: string): IREle
         continue;
       }
       const s = stringFromExpression(c.expression);
-      if (s === null) throw new Unsupported("Expressions inside JSX are outside the visual scope (e.g. variables, .map(), conditions)", c);
+      if (s === null) throw new Unsupported("Les expressions JSX sont hors périmètre visuel (variables, .map(), conditions…)", c);
       textParts.push({ text: s, node: c });
       continue;
     }
@@ -142,8 +142,8 @@ function toIR(el: t.JSXElement, icons: Set<string>, pendingName?: string): IREle
       name = undefined;
       continue;
     }
-    if (c.type === "JSXFragment") throw new Unsupported("Fragments are not supported inside the page", c);
-    throw new Unsupported("Unsupported JSX child", c);
+    if (c.type === "JSXFragment") throw new Unsupported("Les fragments <>…</> ne sont pas pris en charge dans la page", c);
+    throw new Unsupported("Enfant JSX non pris en charge", c);
   }
   const text = textParts.map((p) => p.text).join("");
   if (textParts.length && children.length) {
@@ -166,7 +166,7 @@ export function parsePageCode(code: string): ParseResult {
     const err = e as { message: string; loc?: { line: number; column: number } };
     return {
       status: "syntax-error",
-      diagnostics: [{ severity: "error", message: err.message.replace(/\s*\(\d+:\d+\)$/, ""), line: err.loc?.line ?? 1, column: (err.loc?.column ?? 0) + 1 }],
+      diagnostics: [{ severity: "error", message: `Erreur de syntaxe : ${err.message.replace(/\s*\(\d+:\d+\)$/, "")}`, line: err.loc?.line ?? 1, column: (err.loc?.column ?? 0) + 1 }],
     };
   }
 
@@ -178,11 +178,11 @@ export function parsePageCode(code: string): ParseResult {
 
     for (const stmt of file.program.body) {
       if (stmt.type === "ImportDeclaration") {
-        if (stmt.source.value !== "lucide-react") throw new Unsupported(`Imports from "${stmt.source.value}" are outside the visual scope`, stmt);
+        if (stmt.source.value !== "lucide-react") throw new Unsupported(`Les imports depuis « ${stmt.source.value} » sont hors périmètre visuel`, stmt);
         for (const s of stmt.specifiers) {
           if (s.type !== "ImportSpecifier" || s.imported.type !== "Identifier" || s.local.name !== s.imported.name)
-            throw new Unsupported("Only named, non-renamed icon imports are supported", s);
-          if (!ICON_SET.has(s.local.name)) throw new Unsupported(`Icon ${s.local.name} is not in the supported icon set`, s);
+            throw new Unsupported("Seuls les imports d'icônes nommés et non renommés sont pris en charge", s);
+          if (!ICON_SET.has(s.local.name)) throw new Unsupported(`L'icône ${s.local.name} ne fait pas partie des icônes prises en charge`, s);
           icons.add(s.local.name);
         }
       } else if (stmt.type === "ExportDefaultDeclaration" && stmt.declaration.type === "FunctionDeclaration") {
@@ -192,21 +192,21 @@ export function parsePageCode(code: string): ParseResult {
       } else if (stmt.type === "FunctionDeclaration" && stmt.id) {
         functions.set(stmt.id.name, stmt);
       } else {
-        throw new Unsupported("Only icon imports and one default-exported page function are supported at the top level", stmt);
+        throw new Unsupported("Au niveau racine, seuls les imports d'icônes et une fonction de page exportée par défaut sont pris en charge", stmt);
       }
     }
     if (!fn && defaultExportName) fn = functions.get(defaultExportName) ?? null;
-    if (!fn) throw new Unsupported("Missing `export default function Page() { return (...) }`");
-    if (functions.size > (defaultExportName ? 1 : 0)) throw new Unsupported("Additional helper functions/components are outside the visual scope");
-    if (fn.params.length) throw new Unsupported("Page components cannot take props in the visual scope", fn);
-    if (fn.async || fn.generator) throw new Unsupported("Async or generator page functions are outside the visual scope", fn);
+    if (!fn) throw new Unsupported("Il manque `export default function Page() { return (...) }`");
+    if (functions.size > (defaultExportName ? 1 : 0)) throw new Unsupported("Les fonctions ou composants supplémentaires sont hors périmètre visuel");
+    if (fn.params.length) throw new Unsupported("Le composant de page ne peut pas recevoir de props dans le périmètre visuel", fn);
+    if (fn.async || fn.generator) throw new Unsupported("Les fonctions de page async ou génératrices sont hors périmètre visuel", fn);
     const body = fn.body.body;
     if (body.length !== 1 || body[0]!.type !== "ReturnStatement")
-      throw new Unsupported("The page function must contain a single `return (...)` statement (no hooks, variables or logic)", body[0] ?? fn);
+      throw new Unsupported("La fonction de page doit contenir une seule instruction `return (...)` (ni hooks, ni variables, ni logique)", body[0] ?? fn);
     const arg = (body[0] as t.ReturnStatement).argument;
-    if (!arg || arg.type !== "JSXElement") throw new Unsupported("The page must return a single JSX element", arg ?? body[0]);
+    if (!arg || arg.type !== "JSXElement") throw new Unsupported("La page doit renvoyer un seul élément JSX", arg ?? body[0]);
     const ir = toIR(arg, icons);
-    if (ir.tag !== "main") throw new Unsupported("The root element of a page must be <main>", arg);
+    if (ir.tag !== "main") throw new Unsupported("L'élément racine d'une page doit être <main>", arg);
     return { status: "ok", ir, diagnostics: [] };
   } catch (e) {
     if (e instanceof Unsupported) {
@@ -290,28 +290,28 @@ export function buildNodes(ir: IRElement, ctx: BuildContext): BuildResult | { er
       if (attr === "alt" && value === "" && type === "image") continue;
       if (attr === "type" && type === "button" && value === "button") continue;
       const spec = specs.find((s) => s.attr === attr);
-      if (!spec) throw new Unsupported(`Attribute "${attr}" on <${el.tag}> is outside the visual scope (line ${el.loc.line})`);
+      if (!spec) throw new Unsupported(`L'attribut « ${attr} » sur <${el.tag}> est hors périmètre visuel (ligne ${el.loc.line})`);
       if (spec.kind === "boolean") {
         if (value === true || value === "true") props[spec.prop] = "true";
         continue;
       }
-      if (value === true) throw new Unsupported(`Attribute "${attr}" needs a value (line ${el.loc.line})`);
-      if (spec.kind === "url" && !isSafeUrl(value)) throw new Unsupported(`Unsafe or invalid URL in "${attr}" (line ${el.loc.line})`);
+      if (value === true) throw new Unsupported(`L'attribut « ${attr} » doit avoir une valeur (ligne ${el.loc.line})`);
+      if (spec.kind === "url" && !isSafeUrl(value)) throw new Unsupported(`URL dangereuse ou invalide dans « ${attr} » (ligne ${el.loc.line})`);
       props[spec.prop] = value;
     }
     if (type === "icon") props.icon = el.tag;
     if (el.text !== undefined) {
       if (!(TEXT_TYPES.has(type) || TEXT_OR_CHILDREN_TYPES.has(type)))
-        throw new Unsupported(`Text is not allowed directly inside <${el.tag}> (line ${el.loc.line})`);
+        throw new Unsupported(`Le texte n'est pas autorisé directement dans <${el.tag}> (ligne ${el.loc.line})`);
       props.text = el.text;
     } else if (TEXT_TYPES.has(type)) {
-      if (el.children.length) throw new Unsupported(`Rich text (elements inside <${el.tag}>) is outside the visual scope (line ${el.loc.line})`);
+      if (el.children.length) throw new Unsupported(`Le texte enrichi (éléments dans <${el.tag}>) est hors périmètre visuel (ligne ${el.loc.line})`);
       props.text = "";
     }
-    if (VOID_TYPES.has(type) && el.children.length) throw new Unsupported(`<${el.tag}> cannot have children (line ${el.loc.line})`);
+    if (VOID_TYPES.has(type) && el.children.length) throw new Unsupported(`<${el.tag}> ne peut pas avoir d'enfants (ligne ${el.loc.line})`);
 
     const classes = typeof el.attrs.className === "string" ? el.attrs.className.split(/\s+/).filter(Boolean) : [];
-    if (el.attrs.className === true) throw new Unsupported(`className needs a value (line ${el.loc.line})`);
+    if (el.attrs.className === true) throw new Unsupported(`className doit avoir une valeur (ligne ${el.loc.line})`);
     const parsed = parseClassList(classes, ctx.breakpoints, ctx.theme);
     for (const d of parsed.diagnostics) {
       diagnostics.push({ severity: d.severity, message: `${d.className}: ${d.message}`, ...el.loc });

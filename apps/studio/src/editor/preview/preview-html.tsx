@@ -1,6 +1,6 @@
 "use client";
 import {
-  ANIMATION_KEYFRAMES_CSS, TEXT_OR_CHILDREN_TYPES, TEXT_TYPES, elementTag, nodeClasses, sanitizeUrl, type Page, type Project, type SFNode,
+  projectAnimationCss, TEXT_OR_CHILDREN_TYPES, TEXT_TYPES, elementTag, nodeClasses, sanitizeUrl, type Page, type Project, type SFNode,
 } from "@studioflow/core";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -54,7 +54,7 @@ export function buildPreviewHtml(project: Project, page: Page, origin: string): 
 <script src="${origin}/vendor/tailwind"></script>
 <style type="text/tailwindcss">@theme { ${theme} }
 ${fonts}
-${ANIMATION_KEYFRAMES_CSS}</style>
+${projectAnimationCss(project)}</style>
 <style>body{margin:0;-webkit-font-smoothing:antialiased}</style>
 </head><body>${body}
 <script>document.addEventListener("click",function(e){var a=e.target.closest("a");if(!a)return;var h=a.getAttribute("href")||"";if(h.indexOf("#route:")===0){e.preventDefault();parent.postMessage({type:"sf-navigate",path:h.slice(7)},"*");}else if(h.charAt(0)!=="#"){e.preventDefault();}});document.addEventListener("submit",function(e){e.preventDefault();});</script>

@@ -14,7 +14,7 @@ export async function GET(req: Request, { params }: Ctx) {
     const { id } = await params;
     const format = new URL(req.url).searchParams.get("format") ?? "zip";
     const project = await repo().get(id);
-    if (!project) throw new NotFoundError("Project not found");
+    if (!project) throw new NotFoundError("Projet introuvable");
     const slug = fileSlug(project.name);
     if (format === "json") {
       return new Response(JSON.stringify(exportProjectJson(project), null, 2), {

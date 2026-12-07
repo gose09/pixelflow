@@ -21,7 +21,7 @@ export function syncCodeToPage(project: Pick<Project, "breakpoints" | "tokens">,
   const preserve = (diagnostics: Diagnostic[]): SyncOutcome => ({
     kind: "preserved",
     diagnostics,
-    page: { ...page, codeOverride: { code, reason: diagnostics.find((d) => d.severity === "error")?.message ?? "Outside visual scope" } },
+    page: { ...page, codeOverride: { code, reason: diagnostics.find((d) => d.severity === "error")?.message ?? "Hors périmètre visuel" } },
   });
   if (parsed.status === "unsupported") return preserve(parsed.diagnostics);
 

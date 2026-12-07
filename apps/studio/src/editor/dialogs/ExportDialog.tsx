@@ -19,7 +19,7 @@ export function ExportDialog({ open, onOpenChange, flush }: { open: boolean; onO
       const res = await fetch(`/api/projects/${project.id}/export?format=report`);
       const data = await res.json();
       if (!cancelled) {
-        setReport(res.ok ? data : { files: [], warnings: [data.error ?? "Export failed"] });
+        setReport(res.ok ? data : { files: [], warnings: [data.error ?? "Échec de l'export"] });
         setLoading(false);
       }
     })();
@@ -33,23 +33,23 @@ export function ExportDialog({ open, onOpenChange, flush }: { open: boolean; onO
     window.location.href = `/api/projects/${project.id}/export?format=${format}`;
   };
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Export project" description="The project is saved before every export.">
+    <Dialog open={open} onOpenChange={onOpenChange} title="Exporter le projet" description="Le projet est enregistré avant chaque export.">
       <div className="grid gap-3 sm:grid-cols-2">
         <button type="button" onClick={() => download("zip")} className="flex flex-col items-start gap-2 rounded-lg border border-line bg-panel-2 p-4 text-left hover:border-accent" data-testid="export-zip">
           <FileArchive className="size-5 text-accent-2" />
-          <span className="text-sm font-medium">Next.js project (.zip)</span>
-          <span className="text-2xs text-muted">App Router, TypeScript, Tailwind v4, components, assets, SEO metadata, README and CLAUDE.md. Run <code>npm install && npm run dev</code>.</span>
+          <span className="text-sm font-medium">Projet Next.js (.zip)</span>
+          <span className="text-2xs text-muted">App Router, TypeScript, Tailwind v4, composants, fichiers, métadonnées SEO, README et CLAUDE.md. Lancez <code>npm install && npm run dev</code>.</span>
         </button>
         <button type="button" onClick={() => download("json")} className="flex flex-col items-start gap-2 rounded-lg border border-line bg-panel-2 p-4 text-left hover:border-accent" data-testid="export-json">
           <Braces className="size-5 text-accent-2" />
-          <span className="text-sm font-medium">Design document (.json)</span>
-          <span className="text-2xs text-muted">Versioned StudioFlow format (pages, trees, styles, breakpoints, animations, assets). Re-importable from the dashboard.</span>
+          <span className="text-sm font-medium">Document de design (.json)</span>
+          <span className="text-2xs text-muted">Format StudioFlow versionné (pages, arbres, styles, tailles d'écran, animations, fichiers). Ré-importable depuis l'accueil.</span>
         </button>
       </div>
       <div className="mt-4">
-        <p className="mb-1.5 text-2xs font-semibold uppercase tracking-wider text-muted">Files in the ZIP</p>
+        <p className="mb-1.5 text-2xs font-semibold uppercase tracking-wider text-muted">Fichiers du ZIP</p>
         {loading ? (
-          <p className="flex items-center gap-2 text-2xs text-muted"><Loader2 className="size-3 animate-spin" /> Preparing…</p>
+          <p className="flex items-center gap-2 text-2xs text-muted"><Loader2 className="size-3 animate-spin" /> Préparation…</p>
         ) : (
           <>
             {report?.warnings.map((w) => (
@@ -59,7 +59,7 @@ export function ExportDialog({ open, onOpenChange, flush }: { open: boolean; onO
           </>
         )}
       </div>
-      <div className="mt-3 flex justify-end"><Button variant="ghost" onClick={() => onOpenChange(false)}>Close</Button></div>
+      <div className="mt-3 flex justify-end"><Button variant="ghost" onClick={() => onOpenChange(false)}>Fermer</Button></div>
     </Dialog>
   );
 }

@@ -9,7 +9,7 @@ export async function GET(_req: Request, { params }: Ctx) {
   return handle(async () => {
     const { id } = await params;
     const project = await repo().get(id);
-    if (!project) throw new NotFoundError("Project not found");
+    if (!project) throw new NotFoundError("Projet introuvable");
     return json(project);
   });
 }
@@ -20,7 +20,7 @@ export async function PUT(req: Request, { params }: Ctx) {
   return handle(async () => {
     const { id } = await params;
     const body = zSave.parse(await readJsonBody(req));
-    if (body.project.id !== id) return json({ error: "Id mismatch" }, { status: 400 });
+    if (body.project.id !== id) return json({ error: "Identifiant incohérent" }, { status: 400 });
     const saved = await repo().save(body.project as never, { expectedUpdatedAt: body.expectedUpdatedAt });
     return json({ updatedAt: saved.updatedAt });
   });

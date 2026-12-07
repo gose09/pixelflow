@@ -19,7 +19,7 @@ export function Dialog({
               <D.Title className="text-sm font-semibold">{title}</D.Title>
               {description ? <D.Description className="mt-0.5 text-2xs text-muted">{description}</D.Description> : <D.Description className="sr-only">{title}</D.Description>}
             </div>
-            <D.Close className="rounded-md p-1 text-muted hover:bg-panel-3 hover:text-fg" aria-label="Close">
+            <D.Close className="rounded-md p-1 text-muted hover:bg-panel-3 hover:text-fg" aria-label="Fermer">
               <X className="size-4" />
             </D.Close>
           </div>

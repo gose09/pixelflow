@@ -12,10 +12,10 @@ interface Summary { id: string; name: string; updatedAt: string; pageCount: numb
 
 function relative(iso: string) {
   const d = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (d < 60) return "just now";
-  if (d < 3600) return `${Math.floor(d / 60)} min ago`;
-  if (d < 86400) return `${Math.floor(d / 3600)} h ago`;
-  return new Date(iso).toLocaleDateString();
+  if (d < 60) return "à l'instant";
+  if (d < 3600) return `il y a ${Math.floor(d / 60)} min`;
+  if (d < 86400) return `il y a ${Math.floor(d / 3600)} h`;
+  return new Date(iso).toLocaleDateString("fr-FR");
 }
 
 export function Dashboard() {
@@ -47,7 +47,7 @@ export function Dashboard() {
     try {
       await create({ import: JSON.parse(await f.text()) });
     } catch {
-      setError("This file is not valid JSON");
+      setError("Ce fichier n'est pas un JSON valide");
     }
   };
 
@@ -59,23 +59,23 @@ export function Dashboard() {
         <span className="rounded bg-panel-3 px-1.5 py-0.5 text-2xs text-muted">local · v0.1</span>
       </header>
       <div className="mx-auto max-w-5xl px-6 py-12">
-        <h1 className="text-2xl font-semibold tracking-tight">Projects</h1>
-        <p className="mt-1 text-sm text-muted">Design visually, get real React + Tailwind code, export a Next.js project.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">Projets</h1>
+        <p className="mt-1 text-sm text-muted">Concevez visuellement, obtenez du vrai code React + Tailwind, exportez un projet Next.js.</p>
 
         <form className="mt-8 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void create({ name: name.trim() }); }}>
-          <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="New project name" className="h-9 max-w-sm text-sm" aria-label="New project name" data-testid="new-project-name" />
+          <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom du nouveau projet" className="h-9 max-w-sm text-sm" aria-label="Nom du nouveau projet" data-testid="new-project-name" />
           <Button type="submit" variant="primary" className="h-9 px-4" disabled={!name.trim() || busy} data-testid="create-project">
-            {busy ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />} Create
+            {busy ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />} Créer
           </Button>
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => importFile(e.target.files?.[0])} />
-          <Button variant="outline" className="h-9 px-3" onClick={() => fileRef.current?.click()}><FileUp className="size-4" /> Import JSON</Button>
+          <Button variant="outline" className="h-9 px-3" onClick={() => fileRef.current?.click()}><FileUp className="size-4" /> Importer un JSON</Button>
         </form>
         {error && <p className="mt-3 text-xs text-danger" role="alert">{error}</p>}
 
         <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {projects === null && <Loader2 className="size-5 animate-spin text-muted" />}
           {projects?.length === 0 && (
-            <p className="col-span-full rounded-xl border border-dashed border-line p-10 text-center text-sm text-muted">No projects yet. Create your first one above.</p>
+            <p className="col-span-full rounded-xl border border-dashed border-line p-10 text-center text-sm text-muted">Aucun projet pour l'instant. Créez le premier ci-dessus.</p>
           )}
           {projects?.map((p) => (
             <div key={p.id} className="group relative rounded-xl border border-line bg-panel transition-colors hover:border-line-strong">
@@ -84,23 +84,23 @@ export function Dashboard() {
                   <span className="text-lg font-semibold tracking-tight text-fg/90">{p.name}</span>
                 </div>
                 <p className="truncate text-sm font-medium">{p.name}</p>
-                <p className="mt-0.5 text-2xs text-muted">{p.pageCount} page{p.pageCount > 1 ? "s" : ""} · edited {relative(p.updatedAt)}</p>
+                <p className="mt-0.5 text-2xs text-muted">{p.pageCount} page{p.pageCount > 1 ? "s" : ""} · modifié {relative(p.updatedAt)}</p>
                 <ArrowRight className="absolute bottom-4 right-4 size-4 text-muted opacity-0 transition-opacity group-hover:opacity-100" />
               </Link>
               <div className="absolute right-3 top-3">
                 <Menu>
                   <MenuTrigger asChild>
-                    <button type="button" aria-label={`Actions for ${p.name}`} className="rounded-md bg-black/40 p-1 text-fg-2 opacity-0 hover:text-fg group-hover:opacity-100 data-[state=open]:opacity-100">
+                    <button type="button" aria-label={`Actions pour ${p.name}`} className="rounded-md bg-black/40 p-1 text-fg-2 opacity-0 hover:text-fg group-hover:opacity-100 data-[state=open]:opacity-100">
                       <MoreHorizontal className="size-4" />
                     </button>
                   </MenuTrigger>
                   <MenuContent align="end">
-                    <MenuItem onSelect={() => { window.location.href = `/api/projects/${p.id}/export?format=json`; }}>Export JSON</MenuItem>
+                    <MenuItem onSelect={() => { window.location.href = `/api/projects/${p.id}/export?format=json`; }}>Exporter en JSON</MenuItem>
                     <MenuItem danger onSelect={async () => {
-                      if (!window.confirm(`Delete "${p.name}" permanently?`)) return;
+                      if (!window.confirm(`Supprimer définitivement « ${p.name} » ?`)) return;
                       await fetch(`/api/projects/${p.id}`, { method: "DELETE" });
                       void load();
-                    }}><Trash2 className="size-3" /> Delete</MenuItem>
+                    }}><Trash2 className="size-3" /> Supprimer</MenuItem>
                   </MenuContent>
                 </Menu>
               </div>

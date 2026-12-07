@@ -36,6 +36,7 @@ Un objet `project` nu (sans enveloppe) est aussi accepté à l'import.
 | `tokens.fonts` | `{ nom: famille }` | ⇒ `font-nom` |
 | `assets` | Asset[] | |
 | `components` | CustomComponent[] | Composants enregistrés par l'utilisateur |
+| `animations` | AnimationDef[] (≤ 200, facultatif) | Timelines d'animation du projet (voir ci-dessous) |
 | `pages` | Page[] (1–100) | Exactement une page `isHome`, routes uniques |
 
 ### Breakpoint (desktop-first)
@@ -86,12 +87,27 @@ Les styles du breakpoint s'appliquent quand la largeur est **strictement inféri
 | `style` | `StyleKey → valeur` : **token Tailwind** (`lg`, `blue-600`, `primary`, `1/2`) ou **valeur CSS brute** (`37px`, `#ff0000`). Les espacements sont normalisés en px |
 | `responsive` | `idBreakpoint → Style` : surcharges partielles |
 | `hover` | Style à l'état survol (`hover:`) |
-| `animation?` | `preset` ∈ `fade-in fade-out slide-up slide-down slide-left slide-right scale-in` ; `trigger` `load`/`scroll` ; durée et délai en ms |
+| `animation?` | `preset` : nom d'un effet intégré (`fade-in`, `slide-up`, `pop`, `float`, `spin`…) ou d'une timeline du projet ; `trigger` : `load` (chargement), `scroll` (apparition), `scrub` (suit le scroll), `hover` (survol) ; `duration`/`delay` en ms ; `easing` ∈ `linear ease ease-in ease-out ease-in-out back-out back-in-out expo-out expo-in-out` ; `iterations?` (0 = infini, absent = 1) ; `direction?` ∈ `normal reverse alternate alternate-reverse` |
 | `extraClasses` | Classes Tailwind préservées, non éditables visuellement |
 | `editor` | Métadonnées d'édition, sans effet sur l'export |
 
 Les clés de style supportées sont listées dans `STYLE_KEYS` (layout, taille, espacement,
 typographie, fond/dégradé, bordure, effets, transitions, transformations).
+
+### AnimationDef (timeline)
+
+```json
+{ "id": "anim_x", "name": "entree-hero", "label": "Entrée héro",
+  "keyframes": [
+    { "offset": 0, "opacity": 0, "y": 40, "blur": 8 },
+    { "offset": 60, "rotate": 3, "scale": 1.05 },
+    { "offset": 100, "opacity": 1, "y": 0, "blur": 0, "rotate": 0, "scale": 1 }
+  ] }
+```
+
+`name` (`[a-z][a-z0-9-]*`, unique, distinct des effets intégrés) devient `@keyframes sf-<name>` dans
+`app/globals.css`. Chaque étape (`offset` 0–100 %) ne définit que les canaux animés : `opacity` (0–1),
+`x`/`y` (px), `scale`, `rotate` (degrés), `blur` (px). 2 à 24 étapes.
 
 ### Asset
 

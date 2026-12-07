@@ -37,12 +37,12 @@ export function PreviewFrame() {
   return (
     <div className="flex h-full flex-col overflow-auto bg-canvas p-6" data-testid="preview">
       <div className="mx-auto mb-2 flex shrink-0 items-center justify-between text-2xs text-muted" style={{ width }}>
-        <span>Preview · {page.name} · Tailwind v4 (sandboxed)</span>
-        <button type="button" className="text-accent-2 hover:underline" onClick={() => setNonce((n) => n + 1)}>Replay animations</button>
+        <span>Aperçu · {page.name} · Tailwind v4 (isolé)</span>
+        <button type="button" className="text-accent-2 hover:underline" onClick={() => setNonce((n) => n + 1)}>Rejouer les animations</button>
       </div>
       <iframe
         key={key}
-        title="Page preview"
+        title="Aperçu de la page"
         sandbox="allow-scripts"
         referrerPolicy="no-referrer"
         srcDoc={html}

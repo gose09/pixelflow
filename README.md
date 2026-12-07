@@ -33,7 +33,7 @@ pnpm build && pnpm start
 
 | Domaine | Fonctionnalités |
 | --- | --- |
-| Interface | Thème sombre, panneaux redimensionnables, barre supérieure (projet, sauvegarde auto, undo/redo, viewport, zoom, grille/snap, modes, sync, versions, réglages, export) |
+| Interface | Entièrement en français, thème sombre, panneaux redimensionnables, barre supérieure (projet, sauvegarde auto, undo/redo, viewport, zoom, grille/snap, modes, sync, versions, réglages, export) |
 | Canvas | Rendu en vrais éléments HTML/CSS, sélection (multi avec Maj), survol, déplacement par glisser-déposer, redimensionnement avec snap grille + guides, éléments `absolute` déplaçables, zoom/pan (molette, Ctrl+molette, Espace), visualisation du padding, édition de texte au double-clic, copier/coller/dupliquer/couper/grouper |
 | Propriétés | Contenu, layout flex/grid, position, overflow, z-index, dimensions, marges/padding, typographie, couleurs (tokens, palette Tailwind, sélecteur), dégradés, opacité, bordures, rayon, ombre, état *hover*, animations, classes libres — appliqués immédiatement |
 | Modes | Design / Split / Code / Preview |
@@ -42,7 +42,7 @@ pnpm build && pnpm start
 | Pages | Créer, renommer, dupliquer, supprimer, page d'accueil, routes, SEO + Open Graph |
 | Composants | 14 éléments de base + 14 blocs (navbar, hero ×2, features, pricing, témoignages, FAQ, contact, newsletter, galerie, blog, produits, CTA, footer), enregistrement d'une sélection comme composant personnalisé |
 | Assets | Upload WebP/PNG/JPG/GIF/AVIF/SVG, polices, vidéos ; dossiers ; validation (extension, MIME, signature binaire, SVG sans script) ; références conservées à l'export |
-| Animations | fade / slide / scale, au chargement ou au scroll (`animation-timeline: view()`), durée, délai, easing, transitions hover, `prefers-reduced-motion` respecté |
+| Animations (façon Webflow) | Onglet **Animations** : bibliothèque de 20 effets (entrées, sorties, attention, boucles) prévisualisables au survol ; **éditeur de timeline à keyframes** (opacité, déplacement X/Y, échelle, rotation, flou) avec aperçu en direct, ajout d'étapes par double-clic et glisser-déposer ; déclencheurs **au chargement, à l'apparition au scroll, pendant le scroll (suivi), au survol** ; durée, délai, 9 courbes (dont rebond et expo), répétitions/boucle infinie, sens (aller-retour…) ; **cascade** sur les enfants ; lecture sur le canvas ; 100 % CSS natif dans l'export ; `prefers-reduced-motion` respecté |
 | Aperçu | iframe *sandbox* (origine opaque) avec compilation Tailwind locale, navigation entre pages |
 | Sauvegarde | Auto-save (800 ms), détection de conflit (409), versions nommées et restauration |
 | Export | JSON versionné et documenté ; ZIP d'un projet Next.js exécutable (`npm install && npm run dev`) |

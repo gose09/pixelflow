@@ -12,7 +12,7 @@ import { create } from "zustand";
 setAutoFreeze(false);
 
 export type EditorMode = "design" | "code" | "split" | "preview";
-export type LeftTab = "layers" | "components" | "assets" | "pages";
+export type LeftTab = "layers" | "components" | "assets" | "pages" | "animations";
 export type SaveStatus = "saved" | "dirty" | "saving" | "error" | "conflict";
 
 export interface CodeDraft {
@@ -52,6 +52,8 @@ export interface EditorState {
   zoom: number;
   mode: EditorMode;
   leftTab: LeftTab;
+  /** Animation timeline open in the Animations panel. */
+  animationEditId: string | null;
   styleState: "default" | "hover";
   showGrid: boolean;
   snapToGrid: boolean;
@@ -98,6 +100,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
   zoom: 1,
   mode: "design",
   leftTab: "layers",
+  animationEditId: null,
   styleState: "default",
   showGrid: false,
   snapToGrid: true,

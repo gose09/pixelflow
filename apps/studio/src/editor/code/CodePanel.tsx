@@ -72,11 +72,11 @@ export function CodePanel() {
               useEditor.getState().commit("Discard custom code", (_p, pg) => { delete pg.codeOverride; });
               useEditor.getState().set("code", null);
             }}>
-              <RotateCcw className="size-3" /> Back to generated code
+              <RotateCcw className="size-3" /> Revenir au code généré
             </Button>
           )}
-          <Button size="sm" onClick={() => { void navigator.clipboard.writeText(value); useEditor.getState().notify("Code copied", "ok"); }}>
-            <Copy className="size-3" /> Copy
+          <Button size="sm" onClick={() => { void navigator.clipboard.writeText(value); useEditor.getState().notify("Code copié", "ok"); }}>
+            <Copy className="size-3" /> Copier
           </Button>
         </div>
       </div>
@@ -101,20 +101,20 @@ export function CodePanel() {
             }
           }}
           basicSetup={{ foldGutter: true, highlightActiveLine: true, autocompletion: true, bracketMatching: true }}
-          aria-label="Page source code"
+          aria-label="Code source de la page"
         />
       </div>
       <div className="flex h-7 shrink-0 items-center gap-2 border-t border-line px-3 text-2xs" role="status">
         {status === "syntax-error" && error ? (
-          <span className="flex min-w-0 items-center gap-1.5 text-danger"><XCircle className="size-3 shrink-0" /><span className="truncate">Line {error.line}:{error.column} — {error.message}</span></span>
+          <span className="flex min-w-0 items-center gap-1.5 text-danger"><XCircle className="size-3 shrink-0" /><span className="truncate">Ligne {error.line}:{error.column} — {error.message}</span></span>
         ) : status === "preserved" ? (
-          <span className="flex min-w-0 items-center gap-1.5 text-warn" title={page.codeOverride?.reason}><AlertTriangle className="size-3 shrink-0" /><span className="truncate">Outside visual scope — code preserved: {page.codeOverride?.reason}</span></span>
+          <span className="flex min-w-0 items-center gap-1.5 text-warn" title={page.codeOverride?.reason}><AlertTriangle className="size-3 shrink-0" /><span className="truncate">Hors périmètre visuel — code conservé : {page.codeOverride?.reason}</span></span>
         ) : (
-          <span className="flex items-center gap-1.5 text-ok"><Check className="size-3" />{status === "applied" ? "Applied to design" : "In sync with design"}</span>
+          <span className="flex items-center gap-1.5 text-ok"><Check className="size-3" />{status === "applied" ? "Appliqué au design" : "Synchronisé avec le design"}</span>
         )}
         {infos.length > 0 && status !== "syntax-error" && (
           <span className="ml-auto flex items-center gap-1 text-muted" title={infos.map((d) => d.message).join("\n")}>
-            <Info className="size-3" /> {infos.length} preserved class{infos.length > 1 ? "es" : ""}
+            <Info className="size-3" /> {infos.length} classe{infos.length > 1 ? "s" : ""} conservée{infos.length > 1 ? "s" : ""}
           </span>
         )}
       </div>

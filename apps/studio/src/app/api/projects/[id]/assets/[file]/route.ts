@@ -1,0 +1,37 @@
+import { BUILTIN_ASSETS } from "@studioflow/core";
+import { FORMATS } from "@studioflow/storage";
+import { handle } from "@/lib/server/http";
+import { repo } from "@/lib/server/repo";
+
+type Ctx = { params: Promise<{ id: string; file: string }> };
+
+function mimeFor(file: string): string {
+  const ext = file.split(".").pop()?.toLowerCase() ?? "";
+  return FORMATS.find((f) => f.ext.includes(ext))?.mime[0] ?? "application/octet-stream";
+}
+
+const SAFE_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  // Even a valid SVG is served inert: no script, no external loads.
+  "Content-Security-Policy": "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox",
+  "Cache-Control": "private, max-age=60",
+};
+
+export async function GET(_req: Request, { params }: Ctx) {
+  return handle(async () => {
+    const { id, file } = await params;
+    const builtin = BUILTIN_ASSETS[file];
+    if (builtin) return new Response(builtin.content, { headers: { ...SAFE_HEADERS, "Content-Type": builtin.mime } });
+    const bytes = await repo().readAsset(id, file);
+    if (!bytes) return new Response("Not found", { status: 404 });
+    return new Response(bytes as unknown as BodyInit, { headers: { ...SAFE_HEADERS, "Content-Type": mimeFor(file) } });
+  });
+}
+
+export async function DELETE(_req: Request, { params }: Ctx) {
+  return handle(async () => {
+    const { id, file } = await params;
+    await repo().deleteAsset(id, file);
+    return new Response(null, { status: 204 });
+  });
+}

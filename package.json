@@ -1,0 +1,24 @@
+{
+  "name": "studioflow",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "StudioFlow (PixelFlow) — visual website builder with real-time React/Tailwind code generation",
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "pnpm --filter @studioflow/studio dev",
+    "build": "pnpm --filter @studioflow/studio build",
+    "start": "pnpm --filter @studioflow/studio start",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "pnpm --filter @studioflow/studio test:e2e",
+    "typecheck": "pnpm -r typecheck",
+    "mcp": "pnpm --filter @studioflow/mcp-server start"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

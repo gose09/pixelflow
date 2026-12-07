@@ -1,0 +1,202 @@
+# StudioFlow — Architecture technique
+
+> Nom de code du dépôt : **PixelFlow**. Nom produit temporaire : **StudioFlow**.
+> Ce document est la référence d'architecture. Toute évolution structurelle doit le mettre à jour.
+
+## 1. Analyse du besoin
+
+StudioFlow doit permettre de travailler simultanément sur trois représentations d'un site :
+
+| Représentation | Rôle | Qui l'écrit |
+| --- | --- | --- |
+| **Modèle de document** (JSON typé) | Source de vérité unique | Toutes les actions de l'éditeur, le parseur de code, (plus tard) l'IA et le MCP |
+| **Code React/Tailwind** | Projection lisible et éditable du modèle | Généré par `codegen` ; édité par l'utilisateur puis ré-analysé par `parser` |
+| **Rendu** (canvas + preview) | Projection visuelle | Généré à partir du modèle |
+
+Décision fondatrice : **on ne synchronise jamais deux chaînes de code entre elles**. Le code n'est
+qu'une *vue* du modèle. Quand l'utilisateur modifie le code, on le parse vers une représentation
+intermédiaire, on la valide, puis on la *réconcilie* avec le modèle. Le code affiché est ensuite
+régénéré depuis le modèle.
+
+```
+                ┌──────────────────────────────┐
+   actions UI ─▶│  Document model (Zod-validé) │◀─ parser(JSX ⟶ IR ⟶ nodes)
+                └───────┬──────────────┬───────┘
+                        │              │
+                 codegen│              │resolveStyles
+                        ▼              ▼
+              React/Tailwind TSX   Canvas (HTML + styles inline calculés)
+                        │
+                        ├─▶ Preview iframe sandboxée (Tailwind v4 navigateur, sans same-origin)
+                        └─▶ Export ZIP (projet Next.js) / Export JSON (versionné)
+```
+
+## 2. Vue d'ensemble du monorepo
+
+```
+pixelflow/
+├── apps/studio/            Application Next.js (éditeur + API locale)
+├── packages/core/          Cœur pur TypeScript, sans dépendance DOM/Node :
+│   ├── model/              schémas Zod, types, opérations, factories
+│   ├── tailwind/           table bidirectionnelle style ⟷ classes Tailwind ⟷ CSS
+│   ├── codegen/            modèle ⟶ TSX React/Tailwind
+│   ├── parser/             TSX ⟶ IR ⟶ modèle (sous-ensemble supporté)
+│   ├── templates/          bibliothèque de composants (Hero, Navbar…)
+│   └── export/             export JSON versionné + projet Next.js (fichiers ⟶ ZIP)
+├── packages/storage/       Dépôt de projets (adapter fichiers local, interface pour Postgres)
+├── packages/mcp-server/    Serveur MCP (SDK officiel, stdio) en lecture seule
+└── docs/                   Architecture, format JSON, syntaxe supportée, MCP, roadmap
+```
+
+Le cœur (`@studioflow/core`) est **pur** : il tourne à l'identique dans le navigateur (éditeur),
+dans Node (API, export, MCP) et dans les tests. C'est ce qui rend l'architecture évolutive :
+l'IA, le MCP ou une future CLI réutilisent exactement les mêmes opérations.
+
+## 3. Modèle de document
+
+Voir `packages/core/src/model/schema.ts` (source exécutable) et `docs/JSON_FORMAT.md`.
+
+```
+Project
+├── schemaVersion        (migrations explicites)
+├── id, name, createdAt, updatedAt
+├── breakpoints[]        { id, label, below(px) }   ex. tablet <1024, mobile <768, custom
+├── tokens               { colors{name:value}, fonts{name:stack} }  ⟶ @theme Tailwind
+├── assets[]             { id, name, folder, fileName, mime, size, kind }
+├── components[]         composants personnalisés : { id, name, rootId, nodes{} }
+└── pages[]
+    ├── id, name, path ("/", "/about"), isHome
+    ├── seo              { title, description, ogTitle, ogDescription, ogImage }
+    ├── rootId           nœud <main> racine (non supprimable)
+    ├── nodes            Record<id, Node>  — arbre normalisé (O(1) lookup, déplacements simples)
+    └── codeOverride?    code utilisateur hors périmètre visuel, préservé tel quel
+```
+
+### Nœud (Node)
+
+```ts
+{
+  id: string,
+  type: "container" | "heading" | "text" | "button" | "link" | "image" | "video"
+      | "icon" | "divider" | "spacer" | "form" | "input" | "textarea" | "label",
+  tag?: "div" | "section" | "header" | "footer" | "nav" | "main" | "article" | "aside" | "ul" | "li" | ...,
+  name?: string,                  // nom affiché dans Layers ; nom de composant à l'export
+  props: Record<string,string>,   // text, href, src, alt, level, placeholder, icon…
+  style: Style,                   // styles de base (desktop)
+  responsive: Record<bpId,Style>, // surcharges par breakpoint
+  hover: Style,                   // état :hover
+  animation?: { preset, trigger: "load"|"scroll", duration, delay, easing },
+  extraClasses: string[],         // classes Tailwind valides mais non éditables visuellement (préservées)
+  children: string[],
+  editor: { hidden?, locked? }    // métadonnées éditeur, jamais exportées
+}
+```
+
+`Style` est un dictionnaire `StyleKey → string`. Une valeur est soit un **token** de thème
+(`"lg"`, `"blue-600"`, `"primary"`, `"7xl"`), soit une **valeur CSS brute** (`"13px"`, `"#2563eb"`).
+L'espacement est normalisé en `px` (`p-4` ⟷ `"16px"`). Le même dictionnaire pilote les trois
+projections (classes, CSS du canvas, panneau de propriétés), via `tailwind/properties.ts`.
+
+### Responsive : desktop-first
+
+Les designers conçoivent d'abord en desktop (Webflow, Framer). Les styles de base s'appliquent
+partout ; chaque breakpoint surcharge vers le bas avec les variantes Tailwind v4 `max-*` :
+
+| Breakpoint | Condition | Variante générée |
+| --- | --- | --- |
+| Desktop (base) | toujours | `grid-cols-3` |
+| Tablet | `width < 1024px` | `max-lg:grid-cols-2` |
+| Mobile | `width < 768px` | `max-md:grid-cols-1` |
+| Personnalisé | `width < Npx` | `max-[900px]:…` ou `max-sm`/`max-xl`… si N correspond |
+
+Tailwind v4 ordonne les `max-*` du plus large au plus étroit : la cascade du canvas
+(`resolveStyle`) reproduit exactement cet ordre. Les variantes mobile-first
+(`sm:/md:/lg:`) ne sont **pas** interprétées visuellement en V1 : elles sont conservées telles
+quelles dans `extraClasses`, avec un avertissement, afin de garder une sémantique unique et fiable.
+
+## 4. Synchronisation Design ↔ Code
+
+### Design ⟶ Code
+Chaque opération modifie le modèle (store Zustand + Immer, historique undo/redo par snapshots
+structurellement partagés). Le code de la page est une fonction pure `generatePageCode(project, page)`
+mémoïsée : aucune désynchronisation possible.
+
+### Code ⟶ Design
+1. L'utilisateur tape dans CodeMirror ; après 400 ms d'inactivité :
+2. `parsePageCode(code)` : `@babel/parser` (TSX) ⟶ AST ⟶ **IR** (`IRElement { tag, attrs, classes, text, children }`).
+3. Validation du périmètre (`docs/SUPPORTED_SYNTAX.md`) ⟶ diagnostics `error | warning | info` avec position.
+4. Si erreur de syntaxe : affichage dans la barre de diagnostics, le modèle n'est pas touché.
+5. Si construction hors périmètre (expression `{…}`, `.map`, hooks, composant inconnu…) :
+   le code est **préservé** dans `page.codeOverride`, le canvas affiche la dernière version visuelle
+   valide avec un bandeau « synchronisation visuelle suspendue », et l'export utilise le code utilisateur.
+   L'utilisateur peut revenir au code généré en un clic.
+6. Sinon : IR ⟶ nœuds, **réconciliation** avec l'arbre existant (correspondance par position +
+   type pour conserver les ids, la sélection, le nom des calques et les métadonnées éditeur), puis
+   commit dans l'historique (annulable).
+7. Pendant que l'éditeur de code a le focus, son texte n'est pas réécrit (pas de saut de curseur).
+   À la perte de focus, le code est reformaté depuis le modèle.
+
+Les classes inconnues mais valides sont conservées (`extraClasses`) : jamais de perte silencieuse.
+
+## 5. Rendu
+
+* **Canvas** : vrais éléments HTML rendus par React avec des styles inline calculés par
+  `resolveStyle(node, viewportWidth)` (cascade base ⟶ breakpoints). Les overlays de sélection,
+  poignées de redimensionnement, guides et indicateurs de dépôt sont dessinés dans une couche
+  séparée à partir des `getBoundingClientRect` des éléments.
+* **Preview** : `<iframe sandbox="allow-scripts">` **sans** `allow-same-origin` : origine opaque,
+  aucun accès aux cookies, au stockage, ni à l'API de l'application. On y injecte le HTML statique
+  généré et le compilateur Tailwind v4 navigateur (servi localement, pas de CDN). Les classes
+  préservées, les états `hover`, animations et media queries y sont donc rendus à l'identique de
+  l'export. Le code de l'utilisateur n'est **jamais** exécuté : seul le HTML dérivé du modèle l'est.
+
+## 6. Bibliothèques retenues
+
+| Besoin | Choix | Raison |
+| --- | --- | --- |
+| Framework | Next.js 16 (App Router), React 19, TypeScript strict | demandé ; API routes locales |
+| Styles éditeur | Tailwind CSS v4 + composants style shadcn/ui (Radix) | cohérence avec le code généré |
+| Icônes | lucide-react | aussi utilisé dans les sites exportés |
+| État | Zustand + Immer | store simple, patchs immuables, snapshots pour l'historique |
+| Panneaux | react-resizable-panels | panneaux redimensionnables persistés |
+| Éditeur de code | CodeMirror 6 | léger, 100 % local (Monaco charge son loader depuis un CDN par défaut), diagnostics natifs |
+| Parseur | @babel/parser (plugins jsx + typescript) | AST fiable avec positions, tourne dans le navigateur |
+| Drag & Drop | contrôleur pointeur maison | dnd-kit a été évalué : l'arbre imbriqué, les dépôts inter-surfaces (bibliothèque ⟶ canvas zoomé ⟶ calques) et le calcul avant/après/dedans selon l'axe flex sont plus simples et plus fiables avec un contrôleur dédié de ~200 lignes |
+| Validation | Zod 4 | schémas partagés client/serveur/MCP |
+| ZIP | JSZip | navigateur + Node |
+| MCP | @modelcontextprotocol/sdk | SDK officiel, transport stdio |
+| Tests | Vitest (unitaires/intégration), Playwright (E2E) | |
+
+## 7. Backend et persistance
+
+* **V1 (local)** : `@studioflow/storage` expose une interface `ProjectRepository` et un adapter
+  `FileProjectRepository` (JSON par projet, écritures atomiques via fichier temporaire + rename,
+  dossier d'assets par projet, snapshots de versions). Aucun service payant, aucun serveur à installer.
+* Les routes API Next.js valident toutes les entrées avec Zod, n'acceptent que des ids
+  `^[A-Za-z0-9_-]+$` (pas de traversée de chemin), valident les fichiers importés (type MIME
+  *et* signature binaire, taille max, SVG nettoyé des scripts).
+* **Phase 2** : adapter `PostgresProjectRepository` (Drizzle ORM) derrière la même interface,
+  authentification (sessions + hash Argon2), permissions par projet (owner/editor/viewer),
+  stockage d'assets compatible S3. Rien dans le cœur ne dépend de l'adapter choisi.
+
+## 8. Serveur MCP
+
+Processus séparé (`packages/mcp-server`), transport stdio, **lecture seule**, qui lit le même
+dépôt que l'application via `ProjectRepository`. Il n'expose aucun accès arbitraire au système de
+fichiers : les ids sont validés, les chemins sont calculés par le dépôt. Voir `docs/MCP.md`.
+
+## 9. Intégration IA (préparée, non implémentée)
+
+Toute modification passe par les opérations pures de `core/model/operations.ts`. Un futur
+assistant produira une liste d'opérations (ou un sous-arbre IR) validée par Zod, appliquée comme
+n'importe quelle action utilisateur — donc annulable, prévisualisable et sans accès au code
+privilégié. L'éditeur reste entièrement utilisable sans IA.
+
+## 10. Sécurité
+
+* Aperçu isolé (iframe sandboxée, origine opaque) ; le canvas ne rend que des éléments issus d'une
+  liste blanche (`<script>`, `on*`, `javascript:` sont refusés par le parseur et le schéma).
+* `href`/`src` filtrés (`http(s)`, `mailto:`, `tel:`, `#`, chemins relatifs, `/assets/…`).
+* L'export n'écrit que des chemins calculés (pas de chemins issus de l'utilisateur sans
+  normalisation) ; noms de composants assainis en identifiants PascalCase.
+* API locale liée à `localhost` en V1 ; authentification en phase 2 (voir ROADMAP).

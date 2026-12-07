@@ -1,0 +1,20 @@
+{
+  "name": "@studioflow/mcp-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-only MCP server exposing StudioFlow projects to Claude Code and other MCP clients",
+  "main": "./src/server.ts",
+  "bin": { "studioflow-mcp": "./src/main.ts" },
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@studioflow/core": "workspace:*",
+    "@studioflow/storage": "workspace:*",
+    "tsx": "^4.20.0",
+    "zod": "^4.6.7"
+  }
+}

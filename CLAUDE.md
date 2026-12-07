@@ -1,0 +1,38 @@
+# CLAUDE.md — StudioFlow
+
+Guide pour les agents qui travaillent sur ce dépôt.
+
+## Commandes
+- `pnpm install` puis `pnpm dev` (app sur http://127.0.0.1:3000)
+- `pnpm test` — Vitest (core, storage, mcp-server, studio)
+- `pnpm typecheck` — tsc dans chaque paquet
+- `pnpm test:e2e` — Playwright (build + start sur le port 3100). Passer `--trace off` en CI.
+- `pnpm mcp` — serveur MCP en stdio
+
+## Architecture en une minute
+- `packages/core` est la source de vérité, **sans dépendance React** : schémas Zod du document,
+  opérations pures sur le modèle, mapping Style ⇄ classes Tailwind, génération JSX, parseur
+  (Babel) code → IR → nœuds, templates, export. Tout ce qui peut être testé sans navigateur vit ici.
+- `apps/studio` : Next.js 16 (`src/proxy.ts` remplace le middleware), store Zustand + Immer
+  (`src/editor/store.ts`). **Toute modification du document passe par `commit(label, recipe)`**,
+  qui gère historique, coalescence et autosave. Ne jamais muter `project` ailleurs.
+- `packages/storage` : interface `ProjectRepository` + adaptateur fichiers. Un adaptateur Postgres
+  doit implémenter la même interface.
+- `packages/mcp-server` : lecture seule, uniquement via `ProjectRepository`.
+
+## Règles invariantes
+1. Design ⇄ code passe **toujours** par le modèle : on ne synchronise jamais deux chaînes de code.
+2. Toute modification du générateur (`codegen/`) ou du mapping (`tailwind/`) doit garder vert le
+   test d'aller-retour `parser/sync.test.ts` (génération → parsing → génération identique, ids stables).
+3. Responsive desktop-first : styles de base = desktop, surcharges en `max-*`.
+4. Les ids passent par `ID_RE` ; aucune donnée utilisateur ne compose un chemin de fichier.
+5. Les URLs (href/src) passent par `sanitizeUrl` / `sanitizeSrc`.
+6. L'aperçu s'exécute dans une iframe `sandbox="allow-scripts"` sans `allow-same-origin`.
+7. Pas de bouton factice : une fonction non implémentée n'apparaît pas dans l'UI et est listée dans `docs/ROADMAP.md`.
+
+## Conventions
+- TypeScript strict + `noUncheckedIndexedAccess`. Les paquets exportent leurs sources TS (`transpilePackages`).
+- `deepClone` (JSON) plutôt que `structuredClone` sur des brouillons Immer.
+- Les fichiers de thème Tailwind sont générés : `node scripts/gen-theme.mjs`.
+- Ajouter une propriété de style : `STYLE_KEYS` (schema) → `tailwind/properties.ts` (classe, parsing, CSS)
+  → panneau de propriétés → test d'aller-retour.

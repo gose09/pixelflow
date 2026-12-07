@@ -1,0 +1,13 @@
+node_modules
+.next
+out
+dist
+coverage
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.studioflow-data
+test-results
+playwright-report
+.DS_Store

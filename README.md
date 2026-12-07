@@ -1,1 +1,114 @@
-# pixelflow
+# StudioFlow (PixelFlow)
+
+Éditeur visuel de sites web qui produit, en temps réel, du **vrai code React + Tailwind CSS**,
+avec une synchronisation **bidirectionnelle** design ⇄ code, un export de projet **Next.js
+exécutable** et un **serveur MCP** pour que Claude Code (ou tout client MCP) puisse lire les projets.
+
+Tout fonctionne en local, sans service payant ni clé d'API.
+
+![statut](https://img.shields.io/badge/statut-V1%20locale-7b6cff)
+
+## Démarrage rapide
+
+Prérequis : Node.js ≥ 20 et pnpm 10 (`corepack enable`).
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm dev
+```
+
+Ouvrir http://127.0.0.1:3000. Les projets sont enregistrés dans `~/.studioflow/data`
+(modifiable avec la variable `STUDIOFLOW_DATA_DIR`).
+
+Production locale :
+
+```bash
+pnpm build && pnpm start
+```
+
+## Ce que fait la V1
+
+| Domaine | Fonctionnalités |
+| --- | --- |
+| Interface | Thème sombre, panneaux redimensionnables, barre supérieure (projet, sauvegarde auto, undo/redo, viewport, zoom, grille/snap, modes, sync, versions, réglages, export) |
+| Canvas | Rendu en vrais éléments HTML/CSS, sélection (multi avec Maj), survol, déplacement par glisser-déposer, redimensionnement avec snap grille + guides, éléments `absolute` déplaçables, zoom/pan (molette, Ctrl+molette, Espace), visualisation du padding, édition de texte au double-clic, copier/coller/dupliquer/couper/grouper |
+| Propriétés | Contenu, layout flex/grid, position, overflow, z-index, dimensions, marges/padding, typographie, couleurs (tokens, palette Tailwind, sélecteur), dégradés, opacité, bordures, rayon, ombre, état *hover*, animations, classes libres — appliqués immédiatement |
+| Modes | Design / Split / Code / Preview |
+| Code | Code React + Tailwind généré en direct (CodeMirror), édition du code ⇒ mise à jour du design, erreurs de syntaxe localisées, code hors périmètre préservé (avec avertissement) |
+| Responsive | Desktop / Tablette / Mobile + breakpoints personnalisés, surcharges par breakpoint (`max-lg:`, `max-md:`, `max-[Npx]:`), indicateur de valeur héritée |
+| Pages | Créer, renommer, dupliquer, supprimer, page d'accueil, routes, SEO + Open Graph |
+| Composants | 14 éléments de base + 14 blocs (navbar, hero ×2, features, pricing, témoignages, FAQ, contact, newsletter, galerie, blog, produits, CTA, footer), enregistrement d'une sélection comme composant personnalisé |
+| Assets | Upload WebP/PNG/JPG/GIF/AVIF/SVG, polices, vidéos ; dossiers ; validation (extension, MIME, signature binaire, SVG sans script) ; références conservées à l'export |
+| Animations | fade / slide / scale, au chargement ou au scroll (`animation-timeline: view()`), durée, délai, easing, transitions hover, `prefers-reduced-motion` respecté |
+| Aperçu | iframe *sandbox* (origine opaque) avec compilation Tailwind locale, navigation entre pages |
+| Sauvegarde | Auto-save (800 ms), détection de conflit (409), versions nommées et restauration |
+| Export | JSON versionné et documenté ; ZIP d'un projet Next.js exécutable (`npm install && npm run dev`) |
+| MCP | Serveur MCP officiel (stdio, lecture seule), 11 outils + ressources |
+
+Ce qui **n'est pas** implémenté est listé honnêtement dans [docs/ROADMAP.md](docs/ROADMAP.md)
+(notamment : base Postgres, authentification multi-utilisateur, IA intégrée).
+
+## Structure
+
+```
+apps/studio            Application Next.js (éditeur + API locale)
+packages/core          Modèle de document, mapping Tailwind, génération de code, parseur, templates, export
+packages/storage       Persistance (adaptateur fichiers), validation des uploads
+packages/mcp-server    Serveur MCP en lecture seule
+docs/                  Architecture, format JSON, syntaxe supportée, MCP, sécurité, roadmap
+```
+
+## Tests
+
+```bash
+pnpm test
+```
+
+Tests unitaires et d'intégration (Vitest) : mapping Tailwind aller-retour, aller-retour
+code ⇄ design **octet pour octet** sur tous les templates, opérations du modèle, export,
+stockage, serveur MCP.
+
+```bash
+pnpm test:e2e
+```
+
+Tests E2E Playwright (construisent et lancent l'app sur le port 3100 avec un dossier de données temporaire).
+
+```bash
+pnpm typecheck
+```
+
+## Serveur MCP (Claude Code)
+
+```bash
+claude mcp add studioflow -- pnpm --dir /chemin/vers/pixelflow mcp
+```
+
+Détails, outils et ressources : [docs/MCP.md](docs/MCP.md).
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Format JSON](docs/JSON_FORMAT.md)
+- [Syntaxe de code supportée par la synchronisation](docs/SUPPORTED_SYNTAX.md)
+- [Serveur MCP](docs/MCP.md)
+- [Sécurité](docs/SECURITY.md)
+- [Roadmap et limites connues](docs/ROADMAP.md)
+
+## Raccourcis
+
+| Action | Raccourci |
+| --- | --- |
+| Annuler / rétablir | Ctrl/⌘+Z, Ctrl/⌘+Maj+Z ou Ctrl/⌘+Y |
+| Copier / coller / couper / dupliquer | Ctrl/⌘+C / V / X / D |
+| Supprimer | Suppr / Retour arrière |
+| Grouper dans un conteneur | Ctrl/⌘+G |
+| Sélectionner le parent | Échap |
+| Monter / descendre dans l'ordre | Ctrl/⌘+↑ / ↓ |
+| Zoom ajusté / 100 % / ± | Maj+1 / Ctrl/⌘+0 / Ctrl/⌘+= et - |
+| Afficher la grille | G |
+| Masquer / afficher | Ctrl/⌘+Maj+H |
+| Déplacer le canvas | Espace + glisser, ou clic molette |

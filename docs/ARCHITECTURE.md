@@ -110,9 +110,9 @@ partout ; chaque breakpoint surcharge vers le bas avec les variantes Tailwind v4
 | Personnalisé | `width < Npx` | `max-[900px]:…` ou `max-sm`/`max-xl`… si N correspond |
 
 Tailwind v4 ordonne les `max-*` du plus large au plus étroit : la cascade du canvas
-(`resolveStyle`) reproduit exactement cet ordre. Le parseur accepte aussi `sm:/md:/lg:`
-(mobile-first) ? **Non en V1** : ces classes sont préservées dans `extraClasses` avec un
-avertissement, pour garantir une sémantique unique et fiable.
+(`resolveStyle`) reproduit exactement cet ordre. Les variantes mobile-first
+(`sm:/md:/lg:`) ne sont **pas** interprétées visuellement en V1 : elles sont conservées telles
+quelles dans `extraClasses`, avec un avertissement, afin de garder une sémantique unique et fiable.
 
 ## 4. Synchronisation Design ↔ Code
 

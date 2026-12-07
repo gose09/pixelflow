@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #09090b;
+  --color-canvas: #0d0d10;
+  --color-panel: #121215;
+  --color-panel-2: #18181c;
+  --color-panel-3: #212127;
+  --color-line: #26262d;
+  --color-line-strong: #34343d;
+  --color-fg: #ececf1;
+  --color-fg-2: #b4b4bf;
+  --color-muted: #7d7d89;
+  --color-accent: #7b6cff;
+  --color-accent-2: #a093ff;
+  --color-accent-soft: #7b6cff26;
+  --color-select: #4f8cff;
+  --color-ok: #3ccf8e;
+  --color-warn: #f5b84a;
+  --color-danger: #ff5d6c;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+}
+
+html, body { height: 100%; }
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+* { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+::selection { background: var(--color-accent-soft); }
+
+/* Resizable panel separators */
+.sf-sep { position: relative; flex: 0 0 1px; background: var(--color-line); outline: none; }
+.sf-sep::after { content: ""; position: absolute; inset: 0 -3px; z-index: 10; }
+.sf-sep[data-orientation="vertical"]::after, .sf-sep-h::after { inset: -3px 0; }
+.sf-sep:hover, .sf-sep[data-separator="active"], .sf-sep:focus-visible { background: var(--color-accent); }
+
+/* Canvas grid */
+.sf-grid-bg {
+  background-image:
+    linear-gradient(to right, rgb(123 108 255 / 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(123 108 255 / 0.08) 1px, transparent 1px);
+}
+
+@keyframes sf-pop { from { opacity: 0; transform: translateY(2px) scale(0.98) } to { opacity: 1; transform: none } }
+.sf-pop { animation: sf-pop 120ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { .sf-pop { animation: none; } }
+
+/* CodeMirror */
+.cm-editor { height: 100%; font-size: 12px; }
+.cm-editor.cm-focused { outline: none !important; }
+.cm-scroller { font-family: var(--font-mono) !important; }

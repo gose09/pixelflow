@@ -1,0 +1,30 @@
+import "server-only";
+import { ProjectValidationError } from "@studioflow/core";
+import { ConflictError, NotFoundError, UploadError } from "@studioflow/storage";
+import { NextResponse } from "next/server";
+import { ZodError } from "zod";
+
+export function json(data: unknown, init?: ResponseInit) {
+  return NextResponse.json(data, init);
+}
+
+/** Map domain errors to HTTP responses without leaking internals. */
+export function handle(fn: () => Promise<Response>): Promise<Response> {
+  return fn().catch((e: unknown) => {
+    if (e instanceof NotFoundError) return json({ error: e.message || "Not found" }, { status: 404 });
+    if (e instanceof ConflictError) return json({ error: e.message, updatedAt: e.currentUpdatedAt }, { status: 409 });
+    if (e instanceof ProjectValidationError) return json({ error: e.message, issues: e.issues }, { status: 422 });
+    if (e instanceof UploadError) return json({ error: e.message }, { status: 415 });
+    if (e instanceof ZodError) return json({ error: "Invalid request", issues: e.issues.map((i) => i.message) }, { status: 400 });
+    if (e instanceof SyntaxError) return json({ error: "Malformed JSON" }, { status: 400 });
+    console.error(e);
+    return json({ error: "Internal error" }, { status: 500 });
+  });
+}
+
+const MAX_JSON_BYTES = 10 * 1024 * 1024;
+export async function readJsonBody(req: Request): Promise<unknown> {
+  const len = Number(req.headers.get("content-length") ?? 0);
+  if (len > MAX_JSON_BYTES) throw new SyntaxError("too large");
+  return JSON.parse(await req.text());
+}

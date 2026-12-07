@@ -21,6 +21,11 @@ export type StyleTarget = { kind: "base" } | { kind: "breakpoint"; id: string } 
 
 export class OperationError extends Error {}
 
+/** Deep clone that also works on Immer drafts (structuredClone rejects Proxies). */
+export function deepClone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
 /** Deep-copy a fragment giving every node a fresh id. */
 export function cloneFragment(fragment: Fragment): Fragment {
   const mapping = new Map<string, string>();
@@ -29,7 +34,7 @@ export function cloneFragment(fragment: Fragment): Fragment {
   for (const [oldId, node] of Object.entries(fragment.nodes)) {
     const id = mapping.get(oldId)!;
     nodes[id] = {
-      ...structuredClone(node),
+      ...deepClone(node),
       id,
       children: node.children.map((c) => mapping.get(c)!).filter(Boolean),
     };
@@ -40,7 +45,7 @@ export function cloneFragment(fragment: Fragment): Fragment {
 export function extractFragment(page: Pick<Page, "nodes">, id: string): Fragment {
   const ids = collectSubtree(page.nodes, id);
   const nodes: Record<string, SFNode> = {};
-  for (const i of ids) nodes[i] = structuredClone(getNode(page, i));
+  for (const i of ids) nodes[i] = deepClone(getNode(page, i));
   return { rootId: id, nodes };
 }
 
@@ -184,7 +189,7 @@ export function duplicatePage(project: Project, pageId: string): Page {
   if (!src) throw new OperationError("Page not found");
   const frag = cloneFragment({ rootId: src.rootId, nodes: src.nodes });
   const copy: Page = {
-    ...structuredClone(src),
+    ...deepClone(src),
     id: newId("pg_"),
     name: `${src.name} copy`,
     path: uniquePath(project, src.path === "/" ? "/home-copy" : `${src.path}-copy`),

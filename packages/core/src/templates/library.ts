@@ -1,0 +1,326 @@
+/**
+ * Built-in component library. Each entry builds a fresh fragment of plain
+ * document nodes: once inserted, a component is fully editable and generates
+ * clean, idiomatic Tailwind code.
+ */
+import type { Fragment } from "../model/operations";
+import {
+  build, fadeUp, flexCol, flexRow, grid, heading, icon, image, inner, mxAuto, pad, paragraph,
+  primaryButton, px, py, secondaryButton, section, type Spec,
+} from "./builder";
+
+export type TemplateCategory = "basic" | "layout" | "navigation" | "hero" | "content" | "commerce" | "forms" | "footer";
+
+export interface TemplateEntry {
+  id: string;
+  label: string;
+  category: TemplateCategory;
+  /** Variant label when several entries share a family (e.g. Hero / Split). */
+  variant?: string;
+  description: string;
+  create: () => Fragment;
+}
+
+const muted = { color: "zinc-600" };
+
+// ----------------------------------------------------------------- basics
+
+const basics: TemplateEntry[] = [
+  { id: "section", label: "Section", category: "layout", description: "Full-width section with vertical padding",
+    create: () => build({ type: "container", tag: "section", name: "Section", s: { ...py("80px"), ...px("24px") }, m: py("48px") }) },
+  { id: "container", label: "Container", category: "layout", description: "Centered max-width wrapper",
+    create: () => build({ type: "container", s: { width: "full", maxWidth: "6xl", ...mxAuto, ...pad("16px") } }) },
+  { id: "flex-row", label: "Row", category: "layout", description: "Horizontal flex layout",
+    create: () => build({ type: "container", s: flexRow("16px", pad("16px")), m: { flexDirection: "column", alignItems: "stretch" } }) },
+  { id: "flex-col", label: "Stack", category: "layout", description: "Vertical flex layout",
+    create: () => build({ type: "container", s: flexCol("16px", pad("16px")) }) },
+  { id: "grid", label: "Grid", category: "layout", description: "3-column responsive grid",
+    create: () => build({ type: "container", s: { ...grid("3", "24px"), ...pad("16px") }, t: { gridTemplateColumns: "2" }, m: { gridTemplateColumns: "1" } }) },
+  { id: "heading", label: "Heading", category: "basic", description: "Title (h2)",
+    create: () => build(heading("Un titre qui donne envie", 2, { fontSize: "3xl", fontWeight: "bold", letterSpacing: "tight" })) },
+  { id: "paragraph", label: "Paragraph", category: "basic", description: "Body text",
+    create: () => build(paragraph("Décrivez ici votre proposition de valeur en une ou deux phrases claires.", { fontSize: "base", lineHeight: "relaxed", ...muted })) },
+  { id: "button", label: "Button", category: "basic", description: "Primary call-to-action",
+    create: () => build({
+      type: "button", text: "Découvrir nos services",
+      s: { borderRadius: "lg", backgroundColor: "#2563eb", color: "white", ...px("24px", "12px"), fontWeight: "medium", transition: "colors", cursor: "pointer" },
+      hover: { backgroundColor: "#1d4ed8" },
+    }) },
+  { id: "link", label: "Link", category: "basic", description: "Text link",
+    create: () => build({ type: "link", text: "En savoir plus", props: { href: "#" }, s: { color: "primary", fontWeight: "medium", textDecoration: "underline" } }) },
+  { id: "image", label: "Image", category: "basic", description: "Responsive image",
+    create: () => build(image("Image", { borderRadius: "xl", aspectRatio: "video" })) },
+  { id: "video", label: "Video", category: "basic", description: "HTML5 video player",
+    create: () => build({ type: "video", props: { controls: "true", src: "" }, s: { width: "full", borderRadius: "xl", backgroundColor: "black" } }) },
+  { id: "icon", label: "Icon", category: "basic", description: "Lucide icon",
+    create: () => build(icon("Sparkles", { width: "24px", height: "24px", color: "primary" })) },
+  { id: "divider", label: "Divider", category: "basic", description: "Horizontal rule",
+    create: () => build({ type: "divider", s: { borderColor: "zinc-200", ...py("0px"), marginTop: "24px", marginBottom: "24px" } }) },
+  { id: "spacer", label: "Spacer", category: "basic", description: "Vertical space",
+    create: () => build({ type: "spacer", s: { height: "48px" } }) },
+];
+
+// ----------------------------------------------------------------- blocks
+
+const navbar = (): Spec => ({
+  type: "container", tag: "header", name: "Navbar",
+  s: { position: "sticky", top: "0px", zIndex: "40", borderBottomWidth: "1px", borderColor: "zinc-200", backgroundColor: "white/80" },
+  children: [{
+    type: "container", tag: "nav", s: { ...flexRow("24px"), justifyContent: "space-between", maxWidth: "6xl", ...mxAuto, ...px("24px", "16px") },
+    children: [
+      { type: "link", props: { href: "/" }, s: flexRow("8px"), children: [
+        { type: "container", s: { width: "32px", height: "32px", borderRadius: "lg", backgroundColor: "primary" } },
+        { type: "text", tag: "span", text: "Marque", s: { fontWeight: "bold", fontSize: "lg", letterSpacing: "tight" } },
+      ] },
+      { type: "container", tag: "ul", s: flexRow("32px", { fontSize: "sm", fontWeight: "medium", color: "zinc-600" }), m: { display: "none" }, children: [
+        { type: "text", tag: "li", text: "Produit" }, { type: "text", tag: "li", text: "Tarifs" }, { type: "text", tag: "li", text: "Ressources" },
+      ] },
+      primaryButton("Commencer", { ...px("16px", "8px") }),
+    ],
+  }],
+});
+
+const heroCentered = (): Spec => section("Hero", { textAlign: "center", backgroundColor: "white" }, [
+  inner([
+    { type: "text", tag: "span", text: "Nouveau · Version 2.0", s: { display: "inline-block", borderRadius: "full", backgroundColor: "zinc-100", ...px("12px", "4px"), fontSize: "xs", fontWeight: "medium", color: "zinc-700" } },
+    heading("Créez des sites remarquables, sans compromis", 1, { fontSize: "6xl", fontWeight: "bold", letterSpacing: "tight", lineHeight: "tight", maxWidth: "3xl", ...mxAuto }, { fontSize: "4xl" }),
+    paragraph("Concevez visuellement, obtenez un code React propre et livrez plus vite que jamais.", { fontSize: "lg", maxWidth: "xl", ...mxAuto, ...muted }),
+    { type: "container", s: { ...flexRow("12px"), justifyContent: "center" }, m: { flexDirection: "column", alignItems: "stretch" },
+      children: [primaryButton("Démarrer gratuitement"), secondaryButton("Voir la démo")] },
+  ], { ...flexCol("24px"), alignItems: "center" }),
+], { anim: { ...fadeUp(), preset: "fade-in", trigger: "load" } });
+
+const heroSplit = (): Spec => section("Hero", { backgroundColor: "zinc-50" }, [
+  inner([
+    { type: "container", s: flexCol("24px"), children: [
+      heading("Le design et le code, enfin réunis", 1, { fontSize: "5xl", fontWeight: "bold", letterSpacing: "tight", lineHeight: "tight" }, { fontSize: "4xl" }),
+      paragraph("Une plateforme pensée pour les équipes produit qui veulent itérer vite sans sacrifier la qualité.", { fontSize: "lg", ...muted }),
+      { type: "container", s: flexRow("12px"), children: [primaryButton("Essayer"), secondaryButton("Contact")] },
+    ] },
+    image("Aperçu du produit", { borderRadius: "2xl", aspectRatio: "square", boxShadow: "xl" }),
+  ], { ...grid("2", "48px"), alignItems: "center" }),
+], { t: py("64px") });
+
+// grid collapses on tablet: inner is the first child
+function withResponsiveInner(spec: Spec, t: Spec["t"], m: Spec["m"]): Spec {
+  const [first, ...rest] = spec.children ?? [];
+  return { ...spec, children: first ? [{ ...first, ...(t ? { t } : {}), ...(m ? { m } : {}) }, ...rest] : [] };
+}
+
+const featureCard = (iconName: string, title: string, text: string, delay: number): Spec => ({
+  type: "container", tag: "article", s: { ...flexCol("12px"), borderRadius: "2xl", borderWidth: "1px", borderColor: "zinc-200", ...pad("24px"), backgroundColor: "white" },
+  anim: fadeUp(delay),
+  children: [
+    { type: "container", s: { ...flexRow("0px"), justifyContent: "center", width: "40px", height: "40px", borderRadius: "lg", backgroundColor: "zinc-100" }, children: [icon(iconName, { color: "primary" })] },
+    heading(title, 3, { fontSize: "lg", fontWeight: "semibold" }),
+    paragraph(text, { fontSize: "sm", lineHeight: "relaxed", ...muted }),
+  ],
+});
+
+const sectionHeader = (eyebrow: string, title: string, text: string): Spec => ({
+  type: "container", s: { ...flexCol("12px"), alignItems: "center", textAlign: "center", maxWidth: "2xl", ...mxAuto, marginBottom: "48px" },
+  children: [
+    { type: "text", tag: "span", text: eyebrow, s: { fontSize: "sm", fontWeight: "semibold", color: "primary" } },
+    heading(title, 2, { fontSize: "4xl", fontWeight: "bold", letterSpacing: "tight" }, { fontSize: "3xl" }),
+    paragraph(text, muted),
+  ],
+});
+
+const features = (): Spec => section("Features", {}, [
+  sectionHeader("Fonctionnalités", "Tout ce qu'il faut pour livrer", "Des outils pensés pour aller de l'idée à la production sans friction."),
+  { type: "container", s: { ...grid("3", "24px"), maxWidth: "6xl", ...mxAuto }, t: { gridTemplateColumns: "2" }, m: { gridTemplateColumns: "1" }, children: [
+    featureCard("Zap", "Rapide", "Un rendu instantané et un code optimisé dès la première ligne.", 0),
+    featureCard("Code2", "Code réel", "Du React et du Tailwind lisibles, prêts à être versionnés.", 100),
+    featureCard("ShieldCheck", "Fiable", "Chaque modification est validée, annulable et sauvegardée.", 200),
+  ] },
+]);
+
+const pricingTier = (name: string, price: string, items: string[], featured = false): Spec => ({
+  type: "container", tag: "article",
+  s: {
+    ...flexCol("20px"), borderRadius: "2xl", borderWidth: featured ? "2px" : "1px", borderColor: featured ? "primary" : "zinc-200",
+    ...pad("32px"), backgroundColor: "white", ...(featured ? { boxShadow: "xl" } : {}),
+  },
+  children: [
+    heading(name, 3, { fontSize: "lg", fontWeight: "semibold" }),
+    { type: "container", s: { ...flexRow("4px"), alignItems: "baseline" }, children: [
+      { type: "text", tag: "span", text: price, s: { fontSize: "4xl", fontWeight: "bold", letterSpacing: "tight" } },
+      { type: "text", tag: "span", text: "/mois", s: { fontSize: "sm", ...muted } },
+    ] },
+    { type: "container", tag: "ul", s: flexCol("8px", { fontSize: "sm", color: "zinc-700" }), children: items.map((i) => ({ type: "text" as const, tag: "li", text: `✓ ${i}` })) },
+    featured ? primaryButton("Choisir ce plan") : secondaryButton("Choisir ce plan"),
+  ],
+});
+
+const pricing = (): Spec => section("Pricing", { backgroundColor: "zinc-50" }, [
+  sectionHeader("Tarifs", "Un prix simple et transparent", "Commencez gratuitement, évoluez quand vous êtes prêt."),
+  { type: "container", s: { ...grid("3", "24px"), maxWidth: "5xl", ...mxAuto, alignItems: "flex-start" }, t: { gridTemplateColumns: "1", maxWidth: "md" }, children: [
+    pricingTier("Starter", "0 €", ["1 projet", "Export JSON", "Support communauté"]),
+    pricingTier("Pro", "19 €", ["Projets illimités", "Export Next.js", "Domaines personnalisés"], true),
+    pricingTier("Équipe", "49 €", ["Tout Pro", "Collaboration", "Support prioritaire"]),
+  ] },
+]);
+
+const testimonial = (quote: string, author: string, role: string): Spec => ({
+  type: "container", tag: "figure", s: { ...flexCol("16px"), borderRadius: "2xl", backgroundColor: "white", ...pad("24px"), borderWidth: "1px", borderColor: "zinc-200" },
+  children: [
+    icon("Quote", { color: "zinc-300", width: "24px", height: "24px" }),
+    { type: "text", tag: "blockquote", text: quote, s: { fontSize: "base", lineHeight: "relaxed", color: "zinc-800" } },
+    { type: "text", tag: "figcaption", text: `${author} — ${role}`, s: { fontSize: "sm", fontWeight: "medium", ...muted } },
+  ],
+});
+
+const testimonials = (): Spec => section("Testimonials", {}, [
+  sectionHeader("Témoignages", "Ils nous font confiance", "Des équipes de toutes tailles construisent leurs sites avec nous."),
+  { type: "container", s: { ...grid("3", "24px"), maxWidth: "6xl", ...mxAuto }, t: { gridTemplateColumns: "1" }, children: [
+    testimonial("Nous avons divisé par trois le temps de mise en ligne de nos landing pages.", "Camille D.", "Head of Growth"),
+    testimonial("Le code généré est propre : nos développeurs le reprennent sans rien réécrire.", "Hugo M.", "CTO"),
+    testimonial("Enfin un outil où design et code ne se contredisent jamais.", "Sarah L.", "Designer produit"),
+  ] },
+]);
+
+const faqItem = (q: string, a: string): Spec => ({
+  type: "container", s: { ...flexCol("8px"), ...py("20px"), borderBottomWidth: "1px", borderColor: "zinc-200" },
+  children: [heading(q, 3, { fontSize: "base", fontWeight: "semibold" }), paragraph(a, { fontSize: "sm", lineHeight: "relaxed", ...muted })],
+});
+
+const faq = (): Spec => section("FAQ", {}, [
+  inner([
+    heading("Questions fréquentes", 2, { fontSize: "3xl", fontWeight: "bold", letterSpacing: "tight", marginBottom: "24px" }),
+    faqItem("Puis-je exporter mon site ?", "Oui, en projet Next.js complet ou en JSON structuré."),
+    faqItem("Le code est-il modifiable ?", "Oui. Le code généré est du React/Tailwind standard que vous pouvez éditer librement."),
+    faqItem("Faut-il savoir coder ?", "Non. Tout se fait visuellement, le code est disponible quand vous en avez besoin."),
+  ], { maxWidth: "3xl" }),
+]);
+
+const field = (label: string, name: string, type: string, placeholder: string): Spec => ({
+  type: "container", s: flexCol("6px"),
+  children: [
+    { type: "label", text: label, props: { htmlFor: name }, s: { fontSize: "sm", fontWeight: "medium" } },
+    { type: "input", props: { inputType: type, name, placeholder, elementId: name },
+      s: { borderRadius: "lg", borderWidth: "1px", borderColor: "zinc-300", ...px("12px", "8px"), fontSize: "sm" } },
+  ],
+});
+
+const contact = (): Spec => section("Contact", { backgroundColor: "zinc-50" }, [
+  inner([
+    heading("Parlons de votre projet", 2, { fontSize: "3xl", fontWeight: "bold", letterSpacing: "tight" }),
+    paragraph("Réponse sous 24 h ouvrées.", muted),
+    { type: "form", s: { ...flexCol("16px"), marginTop: "16px" }, children: [
+      { type: "container", s: grid("2", "16px"), m: { gridTemplateColumns: "1" }, children: [field("Nom", "name", "text", "Jane Doe"), field("Email", "email", "email", "jane@exemple.com")] },
+      { type: "container", s: flexCol("6px"), children: [
+        { type: "label", text: "Message", props: { htmlFor: "message" }, s: { fontSize: "sm", fontWeight: "medium" } },
+        { type: "textarea", props: { name: "message", rows: "5", placeholder: "Votre message…", elementId: "message" },
+          s: { borderRadius: "lg", borderWidth: "1px", borderColor: "zinc-300", ...px("12px", "8px"), fontSize: "sm" } },
+      ] },
+      { type: "button", text: "Envoyer", props: { buttonType: "submit" },
+        s: { borderRadius: "lg", backgroundColor: "primary", color: "primary-foreground", ...px("20px", "12px"), fontWeight: "semibold", cursor: "pointer" }, hover: { opacity: "90" } },
+    ] },
+  ], { ...flexCol("8px"), maxWidth: "xl" }),
+]);
+
+const newsletter = (): Spec => section("Newsletter", {}, [
+  inner([
+    heading("Restez informé", 2, { fontSize: "2xl", fontWeight: "bold", color: "white" }),
+    paragraph("Une lettre par mois, rien de plus.", { color: "zinc-400" }),
+    { type: "form", s: { ...flexRow("8px"), width: "full", maxWidth: "md" }, m: { flexDirection: "column", alignItems: "stretch" }, children: [
+      { type: "input", props: { inputType: "email", name: "email", placeholder: "vous@exemple.com", required: "true" },
+        s: { flex: "1", borderRadius: "lg", backgroundColor: "white/10", color: "white", ...px("12px", "10px"), fontSize: "sm" } },
+      { type: "button", text: "S'inscrire", props: { buttonType: "submit" },
+        s: { borderRadius: "lg", backgroundColor: "white", color: "zinc-900", ...px("16px", "10px"), fontSize: "sm", fontWeight: "semibold", cursor: "pointer" } },
+    ] },
+  ], { ...flexCol("12px"), alignItems: "center", textAlign: "center", borderRadius: "3xl", backgroundColor: "zinc-900", ...pad("48px") }),
+]);
+
+const footer = (): Spec => ({
+  type: "container", tag: "footer", name: "Footer", s: { borderTopWidth: "1px", borderColor: "zinc-200", ...px("24px", "48px") },
+  children: [{
+    type: "container", s: { ...flexRow("24px"), justifyContent: "space-between", maxWidth: "6xl", ...mxAuto }, m: { flexDirection: "column", alignItems: "flex-start" },
+    children: [
+      { type: "text", tag: "p", text: "© 2026 Marque. Tous droits réservés.", s: { fontSize: "sm", ...muted } },
+      { type: "container", s: flexRow("16px", { color: "zinc-500" }), children: [icon("Github"), icon("Twitter"), icon("Linkedin")] },
+    ],
+  }],
+});
+
+const gallery = (): Spec => section("Gallery", {}, [
+  inner([
+    heading("Galerie", 2, { fontSize: "3xl", fontWeight: "bold", marginBottom: "32px" }),
+    { type: "container", s: grid("3", "16px"), t: { gridTemplateColumns: "2" }, m: { gridTemplateColumns: "1" },
+      children: Array.from({ length: 6 }, (_, i) => image(`Image ${i + 1}`, { borderRadius: "xl", aspectRatio: "square" })) },
+  ]),
+]);
+
+const blogCard = (title: string, date: string): Spec => ({
+  type: "container", tag: "article", s: { ...flexCol("12px") }, children: [
+    image(title, { borderRadius: "xl", aspectRatio: "video" }),
+    { type: "text", tag: "span", text: date, s: { fontSize: "xs", fontWeight: "medium", color: "zinc-500", textTransform: "uppercase", letterSpacing: "wide" } },
+    heading(title, 3, { fontSize: "lg", fontWeight: "semibold", lineHeight: "snug" }),
+    { type: "link", text: "Lire l'article →", props: { href: "#" }, s: { fontSize: "sm", fontWeight: "medium", color: "primary" } },
+  ],
+});
+
+const blog = (): Spec => section("Blog", {}, [
+  inner([
+    heading("Derniers articles", 2, { fontSize: "3xl", fontWeight: "bold", marginBottom: "32px" }),
+    { type: "container", s: grid("3", "32px"), t: { gridTemplateColumns: "2" }, m: { gridTemplateColumns: "1" }, children: [
+      blogCard("Concevoir un design system durable", "12 mars 2026"),
+      blogCard("Tailwind v4 : ce qui change vraiment", "28 février 2026"),
+      blogCard("Du prototype à la production en un jour", "9 février 2026"),
+    ] },
+  ]),
+]);
+
+const productCard = (name: string, price: string): Spec => ({
+  type: "container", tag: "article", s: { ...flexCol("12px"), borderRadius: "2xl", borderWidth: "1px", borderColor: "zinc-200", ...pad("16px") },
+  hover: { boxShadow: "lg" },
+  children: [
+    image(name, { borderRadius: "xl", aspectRatio: "square", backgroundColor: "zinc-100" }),
+    { type: "container", s: { ...flexRow("8px"), justifyContent: "space-between" }, children: [
+      heading(name, 3, { fontSize: "base", fontWeight: "semibold" }),
+      { type: "text", tag: "span", text: price, s: { fontWeight: "semibold" } },
+    ] },
+    { type: "button", text: "Ajouter au panier", s: { borderRadius: "lg", backgroundColor: "zinc-900", color: "white", ...px("16px", "10px"), fontSize: "sm", fontWeight: "medium", cursor: "pointer" }, hover: { backgroundColor: "zinc-700" } },
+  ],
+});
+
+const products = (): Spec => section("Products", {}, [
+  inner([
+    heading("Nos produits", 2, { fontSize: "3xl", fontWeight: "bold", marginBottom: "32px" }),
+    { type: "container", s: grid("4", "24px"), t: { gridTemplateColumns: "2" }, m: { gridTemplateColumns: "1" }, children: [
+      productCard("Lampe Aura", "89 €"), productCard("Chaise Nord", "149 €"), productCard("Vase Dune", "39 €"), productCard("Tapis Lin", "120 €"),
+    ] },
+  ]),
+]);
+
+const cta = (): Spec => section("CTA", {}, [
+  inner([
+    heading("Prêt à vous lancer ?", 2, { fontSize: "4xl", fontWeight: "bold", letterSpacing: "tight", color: "white" }, { fontSize: "3xl" }),
+    paragraph("Créez votre premier site en quelques minutes.", { color: "white/80", fontSize: "lg" }),
+    primaryButton("Commencer maintenant", { backgroundColor: "white", color: "zinc-900" }),
+  ], { ...flexCol("20px"), alignItems: "center", textAlign: "center", borderRadius: "3xl", gradientDirection: "to-br", gradientFrom: "primary", gradientTo: "violet-600", ...pad("64px") }),
+]);
+
+const blocks: TemplateEntry[] = [
+  { id: "navbar", label: "Navbar", category: "navigation", description: "Logo, links and call-to-action", create: () => build(navbar()) },
+  { id: "hero-centered", label: "Hero", variant: "Centered", category: "hero", description: "Centered headline with two CTAs", create: () => build(heroCentered()) },
+  { id: "hero-split", label: "Hero", variant: "Split", category: "hero", description: "Text left, image right",
+    create: () => build(withResponsiveInner(heroSplit(), { gridTemplateColumns: "1" }, undefined)) },
+  { id: "features", label: "Feature grid", category: "content", description: "Three feature cards", create: () => build(features()) },
+  { id: "pricing", label: "Pricing table", category: "commerce", description: "Three tiers, highlighted plan", create: () => build(pricing()) },
+  { id: "testimonials", label: "Testimonials", category: "content", description: "Three quotes", create: () => build(testimonials()) },
+  { id: "faq", label: "FAQ", category: "content", description: "Questions & answers", create: () => build(faq()) },
+  { id: "contact", label: "Contact form", category: "forms", description: "Name, email, message", create: () => build(contact()) },
+  { id: "newsletter", label: "Newsletter", category: "forms", description: "Email capture banner", create: () => build(newsletter()) },
+  { id: "gallery", label: "Gallery", category: "content", description: "Responsive image grid", create: () => build(gallery()) },
+  { id: "blog", label: "Blog cards", category: "content", description: "Three article cards", create: () => build(blog()) },
+  { id: "products", label: "Product cards", category: "commerce", description: "Four product cards", create: () => build(products()) },
+  { id: "cta", label: "Call to action", category: "content", description: "Gradient CTA banner", create: () => build(cta()) },
+  { id: "footer", label: "Footer", category: "footer", description: "Copyright and social links", create: () => build(footer()) },
+];
+
+export const TEMPLATES: TemplateEntry[] = [...basics, ...blocks];
+
+export function getTemplate(id: string): TemplateEntry | undefined {
+  return TEMPLATES.find((t) => t.id === id);
+}

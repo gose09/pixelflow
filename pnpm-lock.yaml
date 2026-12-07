@@ -40,6 +40,12 @@ importers:
         specifier: 4.3.5
         version: 4.3.5
 
+  packages/storage:
+    dependencies:
+      '@studioflow/core':
+        specifier: workspace:*
+        version: link:../core
+
 packages:
 
   '@babel/helper-string-parser@7.29.17':

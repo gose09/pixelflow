@@ -1,4 +1,5 @@
 "use client";
+import { PeerAvatars } from "./presence/PeerLayers";
 import {
   AlertCircle, Check, ChevronDown, Cloud, CloudOff, Code2, Columns2, Download, Eye, Grid3x3, History, Loader2, Magnet, Monitor,
   PenTool, Plus, Redo2, RefreshCw, Smartphone, Sparkles, Tablet, Undo2,
@@ -123,6 +124,7 @@ export function TopBar({ onExport, onVersions, onSave }: { onExport: () => void;
       </div>
 
       <div className="ml-auto flex items-center gap-2">
+        <PeerAvatars />
         <div className="flex items-center gap-0.5 rounded-lg border border-line bg-panel-2 p-0.5" role="radiogroup" aria-label="Mode d'affichage">
           {MODES.map((m) => (
             <Tip key={m.value} label={m.label}>

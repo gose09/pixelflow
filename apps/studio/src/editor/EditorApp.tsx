@@ -11,6 +11,7 @@ import { DragLayer } from "./canvas/DragLayer";
 import { CodePanel } from "./code/CodePanel";
 import { ExportDialog } from "./dialogs/ExportDialog";
 import { SettingsDialog } from "./dialogs/SettingsDialog";
+import { usePresenceConnection } from "./presence/presence";
 import { AccountMenu } from "@/components/auth/AccountMenu";
 import { VersionsDialog } from "./dialogs/VersionsDialog";
 import { useAutosave } from "./hooks/useAutosave";
@@ -35,6 +36,7 @@ export function EditorApp({ projectId }: { projectId: string }) {
   const { flush } = useAutosave();
   useShortcuts();
   useExternalChanges(projectId);
+  usePresenceConnection(projectId);
 
   useEffect(() => {
     let cancelled = false;

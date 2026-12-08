@@ -1,4 +1,5 @@
 "use client";
+import { usePresence } from "../presence/presence";
 import { useEffect, useRef } from "react";
 import { useEditor } from "../store";
 
@@ -39,7 +40,8 @@ export function useAutosave() {
     try {
       const res = await fetch(`/api/projects/${snapshot.id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        // Lets the server tell the other editors (not this one) to reload.
+        headers: { "Content-Type": "application/json", "x-sf-client": usePresence.getState().clientId },
         body: JSON.stringify({ project: snapshot, expectedUpdatedAt: s.serverUpdatedAt }),
       });
       const data = await res.json().catch(() => ({}));

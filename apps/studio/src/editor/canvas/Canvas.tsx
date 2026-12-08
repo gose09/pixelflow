@@ -1,4 +1,5 @@
 "use client";
+import { PeerCursors } from "../presence/PeerLayers";
 import { TEXT_OR_CHILDREN_TYPES, TEXT_TYPES } from "@studioflow/core";
 import { AlertTriangle, FileText, Home, Plus } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -150,6 +151,7 @@ export function Canvas() {
     <div
       ref={containerRef}
       data-testid="canvas"
+      data-sf-canvas
       className="sf-dots relative h-full w-full overflow-hidden bg-canvas"
       style={{ cursor: spaceDown ? "grab" : undefined }}
       onPointerDown={onPointerDown}
@@ -176,6 +178,7 @@ export function Canvas() {
           style={{ width: viewportWidth, minHeight: 600, isolation: "isolate" }}
         >
           <NodeView id={page.rootId} />
+          <PeerCursors />
           {showGrid && (
             <div
               className="sf-grid-bg pointer-events-none absolute inset-0"

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { notifySaved } from "@/lib/server/presence";
 import { handle, json, readJsonBody } from "@/lib/server/http";
 import { repo } from "@/lib/server/repo";
 import { NotFoundError } from "@studioflow/storage";
@@ -24,6 +25,8 @@ export async function PUT(req: Request, { params }: Ctx) {
     const body = zSave.parse(await readJsonBody(req));
     if (body.project.id !== id) return json({ error: "Identifiant incohérent" }, { status: 400 });
     const saved = await repo().save(body.project as never, { expectedUpdatedAt: body.expectedUpdatedAt });
+    // Other people editing this project reload it right away.
+    notifySaved(id, saved.updatedAt, req.headers.get("x-sf-client"));
     return json({ updatedAt: saved.updatedAt });
   });
 }

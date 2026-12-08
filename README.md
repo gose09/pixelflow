@@ -41,13 +41,13 @@ pnpm build && pnpm start
 | Code | Code React + Tailwind généré en direct (CodeMirror), édition du code ⇒ mise à jour du design, erreurs de syntaxe localisées, code hors périmètre préservé (avec avertissement) |
 | Responsive | Desktop / Tablette / Mobile + breakpoints personnalisés, surcharges par breakpoint (`max-lg:`, `max-md:`, `max-[Npx]:`), indicateur de valeur héritée |
 | Pages | Créer, renommer, dupliquer, supprimer, page d'accueil, routes, SEO + Open Graph |
-| Composants | 14 éléments de base + 14 blocs (navbar, hero ×2, features, pricing, témoignages, FAQ, contact, newsletter, galerie, blog, produits, CTA, footer), enregistrement d'une sélection comme composant personnalisé |
+| Composants | 14 éléments de base + 14 blocs (navbar, hero ×2, features, pricing, témoignages, FAQ, contact, newsletter, galerie, blog, produits, CTA, footer), **composants liés** (une modification de style ou de structure s'applique à toutes les copies, les textes restent propres à chaque copie) avec **variantes** et détachement |
 | Assets | Upload WebP/PNG/JPG/GIF/AVIF/SVG, polices, vidéos ; dossiers ; validation (extension, MIME, signature binaire, SVG sans script) ; références conservées à l'export |
 | Animations (façon Webflow) | Onglet **Animations** : bibliothèque de 20 effets (entrées, sorties, attention, boucles) prévisualisables au survol ; **éditeur de timeline à keyframes** (opacité, déplacement X/Y, échelle, rotation, flou) avec aperçu en direct, ajout d'étapes par double-clic et glisser-déposer ; déclencheurs **au chargement, à l'apparition au scroll, pendant le scroll (suivi), au survol** ; durée, délai, 9 courbes (dont rebond et expo), répétitions/boucle infinie, sens (aller-retour…) ; **cascade** sur les enfants ; lecture sur le canvas ; 100 % CSS natif dans l'export ; `prefers-reduced-motion` respecté |
 | Aperçu | iframe *sandbox* (origine opaque) avec compilation Tailwind locale, navigation entre pages |
 | Sauvegarde | Auto-save (800 ms), détection de conflit (409), versions nommées et restauration |
 | Export | JSON versionné et documenté ; ZIP d'un projet Next.js exécutable (`npm install && npm run dev`) |
-| Assistant Claude | Panneau de chat (clé d'API stockée côté serveur) : Claude crée et modifie les pages via des outils validés par Zod, chaque changement est annulable |
+| Assistant Claude | Panneau de chat (clé d'API stockée côté serveur) : Claude crée et modifie les pages via des outils validés par Zod, **regarde le rendu** (captures du canvas) pour corriger son travail et **reproduit un site à partir d'une image** jointe ; chaque changement est annulable |
 | Pages | Création en un clic à partir de modèles (accueil, à propos, tarifs, blog, boutique, contact), onglets de pages sur le canvas |
 | MCP | Serveur MCP officiel (stdio) : 11 outils de lecture + outils d'édition (pages, sections, tokens), mode lecture seule via `STUDIOFLOW_MCP_READONLY=1`, rechargement en direct dans l'éditeur |
 

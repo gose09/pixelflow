@@ -1,7 +1,7 @@
 "use client";
 import { setEditorFlag, renameNode, type Page, type SFNode } from "@studioflow/core";
 import {
-  Box, ChevronRight, Eye, EyeOff, FormInput, Heading, Image as ImageIcon, Link2, Lock, Minus, MousePointerClick,
+  Box, ChevronRight, Component, Eye, EyeOff, FormInput, Heading, Image as ImageIcon, Link2, Lock, Minus, MousePointerClick,
   MoveVertical, PanelTop, Shapes, Text, Type, Unlock, Video,
 } from "lucide-react";
 import { useEffect, useState, type ComponentType } from "react";
@@ -114,7 +114,9 @@ function LayerRow({ page, id, depth, collapsed, toggle }: { page: Page; id: stri
         >
           <ChevronRight className={cn("size-3 transition-transform", open && "rotate-90")} />
         </button>
-        <Icon className={cn("size-3.5 shrink-0", node.name ? "text-accent-2" : "text-muted")} />
+        {node.instance
+          ? <Component className="size-3.5 shrink-0 text-component" aria-label="Composant lié" />
+          : <Icon className={cn("size-3.5 shrink-0", node.editor.master ? "text-component/70" : node.name ? "text-accent-2" : "text-muted")} />}
         {renaming ? (
           <input
             autoFocus

@@ -4,8 +4,9 @@
  * All document changes go through `commit` + pure core operations.
  */
 import {
-  acceptsChildren, createNode, duplicateNode, extractFragment, findParentId, getTemplate, insertFragment, moveNode,
-  removeNode, setEditorFlag, type Fragment, type Page, type Project,
+  acceptsChildren, addVariant, componentFragment, createComponentFromNode, createNode, detachInstance, duplicateNode,
+  extractFragment, findParentId, getTemplate, insertFragment, instanceRootOf, moveNode, removeComponent, removeNode,
+  removeVariant, renameVariant, setEditorFlag, setInstanceVariant, type Fragment, type Page, type Project,
 } from "@studioflow/core";
 import { currentPage, topLevelSelection, useEditor } from "./store";
 
@@ -28,7 +29,12 @@ export function fragmentForPayload(project: Project, payload: { kind: string; te
   if (payload.kind === "template" && payload.templateId) return getTemplate(payload.templateId)?.create() ?? null;
   if (payload.kind === "custom" && payload.componentId) {
     const c = project.components.find((x) => x.id === payload.componentId);
-    return c ? { rootId: c.rootId, nodes: c.nodes } : null;
+    if (!c) return null;
+    // A linked copy: the fragment carries the instance link and master ids (kept by insertFragment).
+    const frag = componentFragment(c);
+    for (const [mid, n] of Object.entries(frag.nodes)) n.editor = { master: mid };
+    frag.nodes[frag.rootId]!.instance = { componentId: c.id };
+    return frag;
   }
   if (payload.kind === "asset" && payload.assetId) {
     const a = project.assets.find((x) => x.id === payload.assetId);
@@ -42,10 +48,18 @@ export function fragmentForPayload(project: Project, payload: { kind: string; te
   return null;
 }
 
+/** A component copy never goes inside another copy: it is placed right after it. */
+function outsideInstance(page: Page, target: { parentId: string; index: number }, fragment: Fragment) {
+  if (!fragment.nodes[fragment.rootId]?.instance) return target;
+  const inst = instanceRootOf(page.nodes, target.parentId);
+  const parentId = inst && findParentId(page.nodes, inst);
+  return parentId ? { parentId, index: page.nodes[parentId]!.children.indexOf(inst) + 1 } : target;
+}
+
 export function insertFragmentAt(fragment: Fragment, label: string, at?: { parentId: string; index: number }) {
   let newId = "";
   const ok = ed().commit(`Insert ${label}`, (_p, page) => {
-    const target = at ?? insertionPoint(page, ed().selection);
+    const target = outsideInstance(page, at ?? insertionPoint(page, ed().selection), fragment);
     newId = insertFragment(page, target.parentId, target.index, fragment);
   });
   if (ok) ed().select([newId]);
@@ -121,6 +135,9 @@ export function moveNodes(ids: string[], parentId: string, index: number) {
   const s = ed();
   s.commit("Move", (_p, pg) => {
     let i = index;
+    if (instanceRootOf(pg.nodes, parentId) && ids.some((id) => pg.nodes[id]?.instance)) {
+      throw new Error("Un composant ne peut pas être placé dans un autre composant");
+    }
     for (const id of ids) {
       const from = findParentId(pg.nodes, id);
       // Removing an earlier sibling from the same parent shifts the target index.
@@ -160,4 +177,55 @@ export function selectParent() {
   if (!page || !id) return;
   const parentId = findParentId(page.nodes, id);
   s.select(parentId ? [parentId] : []);
+}
+
+/* ------------------------------------------------------- linked components */
+
+/** Turn the selected element into a reusable component (it becomes its first copy). */
+export function makeComponent(name: string): boolean {
+  const s = ed();
+  const page = currentPage(s);
+  const id = s.selection.length === 1 ? s.selection[0] : undefined;
+  if (!page || !id || id === page.rootId) return false;
+  const ok = s.commit("Create component", (p, pg) => { createComponentFromNode(p, pg, id, name); });
+  if (ok) s.notify(`Composant « ${name} » créé : glissez-le depuis « Ajouter » pour le réutiliser`, "ok");
+  return ok;
+}
+
+/** Instance root id of the current selection, if it belongs to a linked component. */
+export function selectedInstance(page: Page | undefined, selection: string[]): string | undefined {
+  const id = selection.length === 1 ? selection[0] : undefined;
+  return page && id ? instanceRootOf(page.nodes, id) : undefined;
+}
+
+export function detach(rootId: string) {
+  ed().commit("Detach component", (_p, pg) => detachInstance(pg, rootId));
+  ed().notify("Copie détachée : elle n'est plus liée au composant", "ok");
+}
+
+export function chooseVariant(rootId: string, variantId: string | undefined) {
+  ed().commit("Change variant", (p, pg) => setInstanceVariant(p, pg, rootId, variantId));
+}
+
+/** New variant from the look currently shown, applied to this copy. */
+export function newVariant(rootId: string) {
+  ed().commit("Add variant", (p, pg) => {
+    const inst = pg.nodes[rootId]?.instance;
+    if (!inst) return;
+    const c = p.components.find((x) => x.id === inst.componentId);
+    const id = addVariant(p, inst.componentId, `Variante ${(c?.variants.length ?? 0) + 1}`, inst.variantId);
+    setInstanceVariant(p, pg, rootId, id);
+  });
+}
+
+export function renameVariantOf(componentId: string, variantId: string, name: string) {
+  ed().commit("Rename variant", (p) => renameVariant(p, componentId, variantId, name), { coalesce: `variant:${variantId}` });
+}
+
+export function deleteVariant(componentId: string, variantId: string) {
+  ed().commit("Delete variant", (p) => removeVariant(p, componentId, variantId));
+}
+
+export function deleteComponent(componentId: string) {
+  ed().commit("Delete component", (p) => removeComponent(p, componentId));
 }

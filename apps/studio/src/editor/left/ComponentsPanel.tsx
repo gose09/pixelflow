@@ -1,14 +1,14 @@
 "use client";
-import { TEMPLATES, extractFragment, newId, type TemplateCategory } from "@studioflow/core";
+import { TEMPLATES, countInstances, instanceRootOf, type TemplateCategory } from "@studioflow/core";
 import {
-  Bookmark, Columns3, Film, Grid3x3, Heading, Image as ImageIcon, LayoutPanelTop, Link2, Minus, MoveVertical, Pilcrow, Rows3,
+  Columns3, Component, Film, Grid3x3, Heading, Image as ImageIcon, LayoutPanelTop, Link2, Minus, MoveVertical, Pilcrow, Rows3,
   Search, Shapes, Square, SquareMousePointer, Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { TextInput } from "@/components/ui/field";
-import { fragmentForPayload, insertFragmentAt } from "../actions";
+import { deleteComponent, fragmentForPayload, insertFragmentAt, makeComponent } from "../actions";
 import { beginDrag } from "../canvas/dnd";
 import { currentPage, useEditor } from "../store";
 import { BlockThumb, hasThumb } from "./thumbs";
@@ -28,6 +28,7 @@ const ORDER: TemplateCategory[] = ["layout", "basic", "navigation", "hero", "con
 export function ComponentsPanel() {
   const [q, setQ] = useState("");
   const custom = useEditor((s) => s.project?.components ?? []);
+  const project = useEditor((s) => s.project);
   const match = (s: string) => s.toLowerCase().includes(q.trim().toLowerCase());
   const insert = (payload: Parameters<typeof fragmentForPayload>[1], label: string) => {
     const project = useEditor.getState().project;
@@ -49,18 +50,24 @@ export function ComponentsPanel() {
         <SaveAsComponent />
         {custom.filter((c) => match(c.name)).length > 0 && (
           <Group title="Mes composants">
-            {custom.filter((c) => match(c.name)).map((c) => (
-              <Item key={c.id} label={c.name} description={c.category || "Personnalisé"}
-                onPointerDown={(e) => beginDrag(e, { kind: "custom", componentId: c.id, label: c.name })}
-                onClick={() => insert({ kind: "custom", componentId: c.id }, c.name)}
-                extra={
-                  <button type="button" aria-label={`Supprimer ${c.name}`} className="rounded p-1 text-muted opacity-0 hover:text-danger group-hover:opacity-100"
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={(e) => { e.stopPropagation(); useEditor.getState().commit("Delete component", (p) => { p.components = p.components.filter((x) => x.id !== c.id); }); }}>
-                    <Trash2 className="size-3" />
-                  </button>
-                } />
-            ))}
+            {custom.filter((c) => match(c.name)).map((c) => {
+              const uses = project ? countInstances(project, c.id) : 0;
+              return (
+                <Item key={c.id} testId={`component-${c.id}`} label={c.name}
+                  icon={<Component className="size-3.5 shrink-0 text-component" />}
+                  description={`${uses} copie${uses > 1 ? "s" : ""} liée${uses > 1 ? "s" : ""}${c.variants.length ? ` · ${c.variants.length} variante${c.variants.length > 1 ? "s" : ""}` : ""}`}
+                  onPointerDown={(e) => beginDrag(e, { kind: "custom", componentId: c.id, label: c.name })}
+                  onClick={() => insert({ kind: "custom", componentId: c.id }, c.name)}
+                  extra={
+                    <button type="button" aria-label={`Supprimer ${c.name}`} title="Supprimer le composant (les copies deviennent indépendantes)"
+                      className="rounded p-1 text-muted opacity-0 hover:text-danger group-hover:opacity-100"
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => { e.stopPropagation(); deleteComponent(c.id); }}>
+                      <Trash2 className="size-3" />
+                    </button>
+                  } />
+              );
+            })}
           </Group>
         )}
         {ORDER.map((cat) => {
@@ -130,8 +137,8 @@ function Card({ children, testId, title, onPointerDown, onClick }: {
   );
 }
 
-function Item({ label, description, onPointerDown, onClick, extra, testId }: {
-  label: string; description: string; onPointerDown: (e: React.PointerEvent) => void; onClick: () => void; extra?: React.ReactNode; testId?: string;
+function Item({ label, description, onPointerDown, onClick, extra, testId, icon }: {
+  label: string; description: string; onPointerDown: (e: React.PointerEvent) => void; onClick: () => void; extra?: React.ReactNode; testId?: string; icon?: React.ReactNode;
 }) {
   return (
     <div
@@ -144,6 +151,7 @@ function Item({ label, description, onPointerDown, onClick, extra, testId }: {
       title="Glissez sur le canvas ou les calques, ou cliquez pour insérer"
       className="group flex cursor-grab select-none items-center gap-2 rounded-md border border-transparent px-2 py-1.5 hover:border-line hover:bg-panel-2 active:cursor-grabbing"
     >
+      {icon}
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs text-fg">{label}</p>
         <p className="truncate text-2xs text-muted">{description}</p>
@@ -153,25 +161,40 @@ function Item({ label, description, onPointerDown, onClick, extra, testId }: {
   );
 }
 
-/** Save the selected element as a reusable custom component. */
+/** Turn the selected element into a linked, reusable component. */
 function SaveAsComponent() {
   const selection = useEditor((s) => s.selection);
   const page = useEditor((s) => currentPage(s));
+  const [naming, setNamingState] = useState<string | null>(null);
+  const requested = useEditor((s) => s.namingComponent);
   const id = selection.length === 1 ? selection[0] : undefined;
-  if (!page || !id || id === page.rootId) return null;
-  const node = page.nodes[id];
-  const save = () => {
-    const name = window.prompt("Nom du composant", node?.name ?? "Mon composant")?.trim();
-    if (!name) return;
-    const frag = extractFragment(page, id);
-    useEditor.getState().commit("Save component", (p) => {
-      p.components.push({ id: newId("cmp_"), name: name.slice(0, 80), category: "Personnalisé", rootId: frag.rootId, nodes: frag.nodes, createdAt: new Date().toISOString() });
-    });
-    useEditor.getState().notify(`« ${name} » ajouté à Mes composants`, "ok");
+  const setNaming = (v: string | null) => {
+    setNamingState(v);
+    if (v === null && useEditor.getState().namingComponent) useEditor.getState().set("namingComponent", false);
   };
+  // Opened from the selection toolbar.
+  useEffect(() => {
+    if (requested && naming === null && page && id) setNamingState(page.nodes[id]?.name ?? "");
+  }, [requested, naming, page, id]);
+  if (!page || !id || id === page.rootId) return null;
+  if (instanceRootOf(page.nodes, id)) return null;
+  const node = page.nodes[id];
+  const submit = () => {
+    const name = naming?.trim();
+    if (name && makeComponent(name)) setNaming(null);
+  };
+  if (naming !== null) {
+    return (
+      <form className="mt-3 flex gap-1.5" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <TextInput autoFocus value={naming} onChange={(e) => setNaming(e.target.value)} placeholder="Nom du composant" aria-label="Nom du composant"
+          data-testid="component-name" className="h-8" onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") setNaming(null); }} />
+        <Button type="submit" size="sm" variant="primary" data-testid="create-component" disabled={!naming.trim()}>Créer</Button>
+      </form>
+    );
+  }
   return (
-    <Button variant="outline" size="sm" className="mt-3 w-full" onClick={save}>
-      <Bookmark className="size-3" /> Enregistrer la sélection comme composant
+    <Button variant="outline" size="sm" className="mt-3 w-full" data-testid="make-component" onClick={() => setNaming(node?.name ?? "")}>
+      <Component className="size-3" /> Créer un composant à partir de la sélection
     </Button>
   );
 }

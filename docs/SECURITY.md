@@ -18,6 +18,7 @@ uploadé malveillant, et du code de page arbitraire.
 | Serveur MCP | Écritures uniquement via `ProjectRepository` et les outils validés par Zod, version créée avant chaque modification, contrôle de concurrence ; mode lecture seule `STUDIOFLOW_MCP_READONLY=1` |
 | Clé d'API Anthropic | Variable `ANTHROPIC_API_KEY` ou fichier `<données>/settings/anthropic.json` (mode 0600), validée avant enregistrement, jamais renvoyée au navigateur (seul un masque l'est), jamais incluse dans les exports |
 | Assistant Claude | Route `/api/ai/chat` soumise à l'anti-CSRF ; les sorties de Claude passent par les mêmes schémas, parseur et `sanitizeUrl` que l'éditeur, et sont appliquées comme des actions annulables |
+| Images envoyées à Claude | Types `png/jpeg/webp/gif` uniquement, base64 validé, 5 Mo max par image, 8 images max par message, corps limité à 60 Mo ; les captures ne contiennent que le rendu du canvas. Images et captures sont envoyées à l'API Anthropic avec la conversation |
 | En-têtes | `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: same-origin`, `X-Content-Type-Options: nosniff`, en-tête `X-Powered-By` retiré |
 
 ## Limites connues

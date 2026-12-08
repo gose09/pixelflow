@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  reconcileComponents,
   DESKTOP_PREVIEW_WIDTH, collectSubtree, createThemeContext, syncCodeToPage, type Breakpoint, type Diagnostic,
   type Fragment, type Page, type Project, type StyleTarget, type ThemeContext,
 } from "@studioflow/core";
@@ -56,6 +57,8 @@ export interface EditorState {
   rightTab: RightTab;
   /** "Nouvelle page" dialog. */
   newPageOpen: boolean;
+  /** The « Ajouter » panel shows the form naming a new component. */
+  namingComponent: boolean;
   /** Animation timeline open in the Animations panel. */
   animationEditId: string | null;
   styleState: "default" | "hover";
@@ -108,6 +111,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
   leftTab: "add",
   rightTab: "design",
   newPageOpen: false,
+  namingComponent: false,
   animationEditId: null,
   styleState: "default",
   showGrid: false,
@@ -141,6 +145,8 @@ export const useEditor = create<EditorState>()((set, get) => ({
       next = produce(project, (draft) => {
         const page = draft.pages.find((p) => p.id === pageId) ?? draft.pages[0]!;
         recipe(draft, page);
+        // Linked components: an edited copy updates its component and the other copies.
+        reconcileComponents(draft, page.id);
       });
     } catch (e) {
       get().notify(e instanceof Error ? e.message : String(e), "error");

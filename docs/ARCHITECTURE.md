@@ -109,6 +109,22 @@ partout ; chaque breakpoint surcharge vers le bas avec les variantes Tailwind v4
 | Mobile | `width < 768px` | `max-md:grid-cols-1` |
 | Personnalisé | `width < Npx` | `max-[900px]:…` ou `max-sm`/`max-xl`… si N correspond |
 
+### Composants liés et variantes
+
+`project.components[]` contient l'arbre maître de chaque composant. Une copie est un sous-arbre
+ordinaire de la page : sa racine porte `instance: { componentId, variantId? }` et chaque nœud
+`editor.master` (id du nœud maître correspondant). Le générateur, le canvas, l'aperçu et l'export
+n'ont donc rien de spécial à faire.
+
+`reconcileComponents` (`core/model/components.ts`) est appelé par `commit` après chaque recette
+(et par les outils IA) : si la partie partagée d'une copie (type, balise, nom, styles, responsive,
+survol, animation, classes, structure) ne correspond plus au maître, cette copie devient le
+nouveau maître, puis toutes les autres copies sont reconstruites en conservant leurs ids et leur
+contenu (`props`). Une variante stocke des surcharges `style`/`hover` par nœud maître ; tant
+qu'une copie affiche une variante, ses modifications de style vont dans la variante. Les copies
+imbriquées sont aplaties et les liens orphelins nettoyés. Le parseur conserve `instance` comme
+`editor`, si bien qu'une modification dans l'éditeur de code se propage aussi.
+
 Tailwind v4 ordonne les `max-*` du plus large au plus étroit : la cascade du canvas
 (`resolveStyle`) reproduit exactement cet ordre. Les variantes mobile-first
 (`sm:/md:/lg:`) ne sont **pas** interprétées visuellement en V1 : elles sont conservées telles
@@ -194,6 +210,12 @@ une section, modifier les tokens) avec des schémas Zod. Ils sont partagés par 
   le projet modifié est renvoyé au client et appliqué via `commit` (donc annulable) ;
 * le serveur MCP : Claude Code modifie le dépôt de projets (version créée avant chaque écriture) ;
   l'éditeur détecte le changement (`useExternalChanges`, sondage de `?meta=1`) et l'adopte.
+
+**Vision.** L'assistant intégré dispose d'un outil client `view_page` : la route met le tour en
+pause (évènement `capture` + résultats déjà calculés), l'éditeur affiche la page demandée, la
+capture avec `modern-screenshot` (découpée en tuiles JPEG de 1100 × 1400 px max) et relance la
+route avec `resume`. L'utilisateur peut aussi joindre des images (capture d'un site, maquette),
+redimensionnées et découpées de la même façon côté navigateur.
 
 Le code écrit par Claude passe par le même parseur que l'éditeur de code : jamais évalué, et rejeté
 s'il n'est pas représentable. L'éditeur reste entièrement utilisable sans IA.

@@ -15,7 +15,8 @@ Guide pour les agents qui travaillent sur ce dépôt.
   (Babel) code → IR → nœuds, templates, export. Tout ce qui peut être testé sans navigateur vit ici.
 - `apps/studio` : Next.js 16 (`src/proxy.ts` remplace le middleware), store Zustand + Immer
   (`src/editor/store.ts`). **Toute modification du document passe par `commit(label, recipe)`**,
-  qui gère historique, coalescence et autosave. Ne jamais muter `project` ailleurs.
+  qui gère historique, coalescence et autosave. Ne jamais muter `project` ailleurs. `commit` appelle
+  `reconcileComponents` : une copie de composant lié modifiée met à jour le composant et ses autres copies.
 - `packages/storage` : interface `ProjectRepository` + adaptateur fichiers. Un adaptateur Postgres
   doit implémenter la même interface.
 - `packages/mcp-server` : uniquement via `ProjectRepository`. Les outils d'édition (partagés avec

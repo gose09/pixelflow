@@ -16,7 +16,8 @@ unitaires/intégration/E2E. Détails : [README](../README.md).
 | shadcn/ui dans l'UI de l'éditeur | ⚠️ partiel | Composants d'UI maison sur Radix (les mêmes primitives que shadcn/ui), pour un style sur mesure |
 | dnd-kit | ⚠️ évalué, non retenu | Contrôleur pointer maison : DnD unifié entre bibliothèque, calques et canvas zoomé/transformé (voir ARCHITECTURE.md) |
 | Monaco | ⚠️ remplacé | CodeMirror 6 (plus léger, lint intégré) |
-| Variantes de composants personnalisés | ⚠️ partiel | La bibliothèque propose des variantes (ex. Hero centré / split) ; pas encore de variantes paramétrables sur les composants de l'utilisateur |
+| Export des composants liés en composants React | ⚠️ partiel | Les composants liés et leurs variantes fonctionnent dans l'éditeur ; à l'export, chaque copie est écrite en JSX (pas encore de `<Carte variant="…" />` avec props) |
+| Vérification visuelle via Claude Code (MCP) | ❌ | `view_page` capture le canvas dans le navigateur : disponible dans l'assistant intégré seulement |
 | Composants liés (instances synchronisées) | ❌ | Un composant enregistré est inséré comme copie |
 | Rotation sur le canvas | ❌ | `translate`/`scale` disponibles dans les propriétés |
 | Rich text dans un élément de texte | ❌ | Utiliser des conteneurs avec plusieurs `span` |

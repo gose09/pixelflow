@@ -10,6 +10,7 @@ import { generatePageCode } from "../codegen/jsx";
 import { addPage, insertFragment, normalizePath, OperationError, removePage, renamePage, setPagePath } from "../model/operations";
 import { PATH_RE, TOKEN_NAME_RE, type Page, type Project } from "../model/schema";
 import { syncCodeToPage } from "../parser/sync";
+import { reconcileComponents } from "../model/components";
 import { TEMPLATES, getTemplate } from "../templates/library";
 
 export class SiteToolError extends Error {}
@@ -208,7 +209,10 @@ export function runSiteTool(project: Project, name: string, input: unknown): { o
     return { ok: false, text: `Paramètres invalides : ${parsed.error.issues.map((i) => `${i.path.join(".") || "(racine)"} ${i.message}`).join("; ")}`, mutated: false };
   }
   try {
-    return { ok: true, text: t.run(project, parsed.data as never), mutated: t.mutates };
+    const text = t.run(project, parsed.data as never);
+    // Edits to a linked component instance update the component and its other copies.
+    if (t.mutates) reconcileComponents(project);
+    return { ok: true, text, mutated: t.mutates };
   } catch (e) {
     if (e instanceof SiteToolError || e instanceof OperationError) return { ok: false, text: e.message, mutated: false };
     return { ok: false, text: `Erreur : ${e instanceof Error ? e.message : String(e)}`, mutated: false };
@@ -224,6 +228,9 @@ Méthode :
 - Pour une nouvelle page, utilise create_page avec son code complet et un SEO (titre ≤ 60 caractères, description ≤ 155).
 - add_section ajoute des blocs prêts à l'emploi (navbar, hero, tarifs, FAQ, footer…) si l'utilisateur veut aller vite.
 - Si un outil renvoie une erreur, corrige le code et réessaie.
+- Si tu as l'outil view_page, utilise-le pour regarder le rendu réel d'une page : après une création ou une refonte, vérifie le résultat (desktop puis mobile si utile) et corrige ce qui ne va pas (débordements, contrastes, espacements, alignements). Ne l'appelle pas après chaque petite retouche.
+- Si l'utilisateur joint une image (capture d'un site, maquette), reproduis fidèlement sa mise en page, sa hiérarchie, ses couleurs et ses espacements avec la syntaxe ci-dessous ; remplace les photos par des images d'exemple et les marques par des contenus neutres, sauf si c'est son propre site.
+- Composants liés : certains éléments sont des copies d'un composant réutilisable (signalés dans le contexte). Modifier le style ou la structure d'une copie modifie toutes les copies ; leurs textes restent propres à chaque copie.
 - Chaque modification est annulable par l'utilisateur (Ctrl+Z) : agis sans demander de confirmation, sauf pour supprimer une page.
 
 Syntaxe obligatoire du code d'une page (sinon il est refusé) :

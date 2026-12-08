@@ -333,6 +333,7 @@ export function buildNodes(ir: IRElement, ctx: BuildContext): BuildResult | { er
       ...(parsed.animation ? { animation: parsed.animation } : {}),
       extraClasses: parsed.extraClasses,
       children,
+      ...(prev && prev.type === type && prev.instance ? { instance: { ...prev.instance } } : {}),
       editor: prev && prev.type === type ? { ...prev.editor } : {},
     };
     return id;

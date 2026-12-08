@@ -235,3 +235,45 @@ test("Claude assistant: connection screen without a key", async ({ page: p }) =>
   await panel.getByTestId("connect-claude").click();
   await expect(panel.getByRole("alert")).toContainText("sk-ant-");
 });
+
+test("linked components: shared styles, own texts, variants, detach", async ({ page: p }) => {
+  await newProject(p, "E2E Composants");
+  await p.getByTestId("tab-add").click();
+  await p.getByTestId("tpl-button").click();
+  await p.getByTestId("make-component").click();
+  await p.getByTestId("component-name").fill("Bouton principal");
+  await p.getByTestId("create-component").click();
+  const section = p.getByTestId("component-section");
+  await expect(section).toContainText("Bouton principal");
+  await expect(section).toContainText("1 copie liée");
+
+  // A second copy from "Mes composants".
+  await p.getByTestId("add-panel").getByText("Bouton principal", { exact: true }).click();
+  const buttons = p.locator("[data-sf-frame] button");
+  await expect(buttons).toHaveCount(2);
+  await expect(section).toContainText("2 copies liées");
+
+  // Texts belong to each copy, styles are shared.
+  const text = p.getByTestId("properties").getByLabel("Texte", { exact: true });
+  await text.fill("Copie deux");
+  await text.blur();
+  await expect(buttons.nth(0)).toHaveText("Découvrir nos services");
+  const radius = p.getByTestId("properties").getByLabel("Arrondi", { exact: true });
+  await radius.fill("full");
+  await radius.press("Enter");
+  await expect.poll(() => buttons.nth(0).evaluate((el) => getComputedStyle(el).borderRadius)).toBe(await buttons.nth(1).evaluate((el) => getComputedStyle(el).borderRadius));
+
+  // A variant changes only the copies that use it.
+  await p.getByTestId("add-variant").click();
+  await expect(p.getByTestId("variant-select")).toHaveValue(/var_/);
+  await radius.fill("none");
+  await radius.press("Enter");
+  await expect(buttons.nth(1)).toHaveCSS("border-radius", "0px");
+  await expect(buttons.nth(0)).not.toHaveCSS("border-radius", "0px");
+
+  // Detach: the copy becomes independent.
+  await p.getByTestId("detach-component").click();
+  await expect(section).toHaveCount(0);
+  await buttons.nth(0).click();
+  await expect(p.getByTestId("component-section")).toContainText("1 copie liée");
+});

@@ -1,11 +1,13 @@
 "use client";
 import { create } from "zustand";
 
-export interface ToolNote { name: string; ok: boolean; summary: string }
+export interface ToolNote { name: string; ok: boolean; summary: string; /** Screenshot previews (data URLs) for view_page. */ images?: string[] }
 export interface ChatMessage {
   id: number;
   role: "user" | "assistant";
   text: string;
+  /** Joined reference images (data URLs, previews only). */
+  images?: string[];
   tools: ToolNote[];
   error?: string;
 }

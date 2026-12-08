@@ -23,8 +23,10 @@ export function handle(fn: () => Promise<Response>): Promise<Response> {
 }
 
 const MAX_JSON_BYTES = 10 * 1024 * 1024;
-export async function readJsonBody(req: Request): Promise<unknown> {
+export async function readJsonBody(req: Request, maxBytes = MAX_JSON_BYTES): Promise<unknown> {
   const len = Number(req.headers.get("content-length") ?? 0);
-  if (len > MAX_JSON_BYTES) throw new SyntaxError("too large");
-  return JSON.parse(await req.text());
+  if (len > maxBytes) throw new SyntaxError("too large");
+  const text = await req.text();
+  if (text.length > maxBytes) throw new SyntaxError("too large");
+  return JSON.parse(text);
 }

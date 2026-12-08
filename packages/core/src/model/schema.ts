@@ -100,7 +100,14 @@ export const zNode = z.object({
   animation: zAnimation.optional(),
   extraClasses: z.array(z.string().max(200).regex(CLASS_RE)),
   children: z.array(zId),
-  editor: z.object({ hidden: z.boolean().optional(), locked: z.boolean().optional() }),
+  /** Root of a linked copy of a project component (see `model/components.ts`). */
+  instance: z.object({ componentId: zId, variantId: zId.optional() }).optional(),
+  editor: z.object({
+    hidden: z.boolean().optional(),
+    locked: z.boolean().optional(),
+    /** Inside a component instance: id of the matching node of the component's master tree. */
+    master: zId.optional(),
+  }),
 });
 export type SFNode = z.infer<typeof zNode>;
 
@@ -162,6 +169,14 @@ export const zAsset = z.object({
 });
 export type Asset = z.infer<typeof zAsset>;
 
+/** A component variant: style overrides, per master node, applied on top of the master tree. */
+export const zComponentVariant = z.object({
+  id: zId,
+  name: z.string().min(1).max(60),
+  styles: z.record(zId, z.object({ style: zStyle, hover: zStyle })),
+});
+export type ComponentVariant = z.infer<typeof zComponentVariant>;
+
 export const zCustomComponent = z.object({
   id: zId,
   name: z.string().min(1).max(80),
@@ -169,6 +184,7 @@ export const zCustomComponent = z.object({
   rootId: zId,
   nodes: z.record(zId, zNode),
   createdAt: z.string(),
+  variants: z.array(zComponentVariant).max(20).default([]),
 });
 export type CustomComponent = z.infer<typeof zCustomComponent>;
 

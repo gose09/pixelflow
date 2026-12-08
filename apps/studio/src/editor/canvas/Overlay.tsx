@@ -4,8 +4,8 @@
  * visualisation, resize handles, absolute-move and alignment guides.
  * Rects are re-measured every animation frame (cheap: only a few elements).
  */
-import { findParentId, setStyle, type Page } from "@studioflow/core";
-import { ArrowUpLeft, Copy, Plus, Sparkles, Trash2 } from "lucide-react";
+import { findParentId, instanceRootOf, setStyle, type Page } from "@studioflow/core";
+import { ArrowUpLeft, Component, Copy, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Tip } from "@/components/ui/button";
 import { deleteSelection, duplicateSelection, selectParent } from "../actions";
@@ -16,7 +16,7 @@ interface Box { x: number; y: number; w: number; h: number }
 interface Measured {
   dragging?: boolean;
   hover: (Box & { label: string }) | null;
-  selected: (Box & { id: string; label: string; pad: [number, number, number, number] })[];
+  selected: (Box & { id: string; label: string; linked: boolean; pad: [number, number, number, number] })[];
 }
 
 const HANDLES = ["n", "e", "s", "w", "ne", "se", "sw", "nw"] as const;
@@ -62,7 +62,7 @@ export function Overlay({ container }: { container: React.RefObject<HTMLDivEleme
         const cs = getComputedStyle(el);
         const z = s.zoom;
         next.selected.push({
-          ...rel(el.getBoundingClientRect()), id, label: labelOf(page, id),
+          ...rel(el.getBoundingClientRect()), id, label: labelOf(page, id), linked: !!instanceRootOf(page.nodes, id),
           pad: [parseFloat(cs.paddingTop) * z, parseFloat(cs.paddingRight) * z, parseFloat(cs.paddingBottom) * z, parseFloat(cs.paddingLeft) * z],
         });
       }
@@ -157,7 +157,8 @@ export function Overlay({ container }: { container: React.RefObject<HTMLDivEleme
               <div className="absolute inset-y-0 left-0 bg-ok/15" style={{ width: b.pad[3] }} />
             </>
           )}
-          <span className="absolute -top-[21px] left-[-1.5px] flex h-[19px] items-center whitespace-nowrap rounded-t-[5px] bg-badge px-1.5 text-[10px] font-semibold text-[#3b2f00]">
+          <span className={`absolute -top-[21px] left-[-1.5px] flex h-[19px] items-center gap-1 whitespace-nowrap rounded-t-[5px] px-1.5 text-[10px] font-semibold ${b.linked ? "bg-component text-white" : "bg-badge text-[#3b2f00]"}`}>
+            {b.linked && <Component className="size-2.5" aria-label="Composant lié" />}
             {b.label}
           </span>
           {single && !m.dragging && (
@@ -168,7 +169,7 @@ export function Overlay({ container }: { container: React.RefObject<HTMLDivEleme
         </div>
       ))}
       {single && !m.dragging && node && (
-        <SelectionToolbar box={single} host={container} isRoot={!!isRoot} locked={!!node.editor.locked} />
+        <SelectionToolbar box={single} host={container} isRoot={!!isRoot} locked={!!node.editor.locked} linked={single.linked} />
       )}
       {single && !isRoot && node && !node.editor.locked &&
         handles.map((h) => (
@@ -195,7 +196,7 @@ export function Overlay({ container }: { container: React.RefObject<HTMLDivEleme
 }
 
 /** Floating actions under the selection: add, duplicate, ask Claude, delete. */
-function SelectionToolbar({ box, host, isRoot, locked }: { box: Box; host: React.RefObject<HTMLDivElement | null>; isRoot: boolean; locked: boolean }) {
+function SelectionToolbar({ box, host, isRoot, locked, linked }: { box: Box; host: React.RefObject<HTMLDivElement | null>; isRoot: boolean; locked: boolean; linked: boolean }) {
   const H = 34;
   const hostH = host.current?.clientHeight ?? 0;
   const hostW = host.current?.clientWidth ?? 0;
@@ -214,6 +215,7 @@ function SelectionToolbar({ box, host, isRoot, locked }: { box: Box; host: React
       <Tip label="Ajouter un bloc après"><button type="button" aria-label="Ajouter un bloc" className={btn} onClick={() => s().set("leftTab", "add")}><Plus className="size-4" /></button></Tip>
       {!isRoot && <Tip label="Dupliquer" shortcut="⌘D"><button type="button" aria-label="Dupliquer" className={btn} disabled={locked} onClick={() => duplicateSelection()}><Copy className="size-3.5" /></button></Tip>}
       {!isRoot && <Tip label="Sélectionner le parent" shortcut="Échap"><button type="button" aria-label="Sélectionner le parent" className={btn} onClick={() => selectParent()}><ArrowUpLeft className="size-3.5" /></button></Tip>}
+      {!isRoot && !linked && <Tip label="Créer un composant réutilisable"><button type="button" aria-label="Créer un composant" className={`${btn} text-component`} onClick={() => { s().set("leftTab", "add"); s().set("namingComponent", true); }}><Component className="size-3.5" /></button></Tip>}
       <Tip label="Demander à Claude"><button type="button" aria-label="Demander à Claude" className={`${btn} text-accent`} onClick={() => s().set("leftTab", "assistant")}><Sparkles className="size-3.5" /></button></Tip>
       {!isRoot && <span className="mx-0.5 h-4 w-px bg-line" />}
       {!isRoot && <Tip label="Supprimer" shortcut="⌫"><button type="button" aria-label="Supprimer" className={`${btn} hover:text-danger`} disabled={locked} onClick={() => deleteSelection()}><Trash2 className="size-3.5" /></button></Tip>}

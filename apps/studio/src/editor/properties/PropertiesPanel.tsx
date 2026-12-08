@@ -1,13 +1,14 @@
 "use client";
 import {
   ANIMATION_DIRECTIONS, ANIMATION_EASINGS, BUILTIN_ANIMATIONS, CATEGORY_LABELS, CLASS_RE, ICON_NAMES, TW_THEME, addAnimationDef, parseClassList,
-  renameNode, setAnimation, setProp, setStyle, setTag, staggerChildren, type Animation, type SFNode,
+  countInstances, renameNode, setAnimation, setProp, setStyle, setTag, staggerChildren, type Animation, type SFNode,
 } from "@studioflow/core";
 import {
-  ALargeSmall, AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowRight, BetweenHorizontalStart, ChevronRight, Columns3, Eye,
+  ALargeSmall, AlignCenter, Component, Trash2, Unlink, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowRight, BetweenHorizontalStart, ChevronRight, Columns3, Eye,
   ListOrdered, Minus, MousePointer2, Play, Plus, Radius, Ratio, Rows3, SlidersHorizontal, Space, Sparkles, Square, Type, X, Zap,
 } from "lucide-react";
 import { playNode, playPage } from "../animation/play";
+import { chooseVariant, deleteVariant, detach, newVariant, renameVariantOf, selectedInstance } from "../actions";
 import { TYPE_LABELS } from "../left/LayersPanel";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ export function PropertiesPanel({ section = "design" }: { section?: "design" | "
       <div className="flex-1 overflow-y-auto overflow-x-hidden">
         {section === "design" ? (
           <>
+            {nodes.length === 1 && <ComponentSection />}
             {nodes.length === 1 && <ContentSection node={node} />}
             <Section title="Taille">
               <div className="grid grid-cols-2 gap-2">
@@ -640,5 +642,62 @@ function EmptyState({ section }: { section: "design" | "interactions" }) {
         ))}
       </div>
     </div>
+  );
+}
+
+/** Linked component: what is shared, variant picker, detach. */
+function ComponentSection() {
+  const page = useEditor((s) => currentPage(s));
+  const project = useEditor((s) => s.project);
+  const selection = useEditor((s) => s.selection);
+  const rootId = selectedInstance(page ?? undefined, selection);
+  const inst = rootId ? page?.nodes[rootId]?.instance : undefined;
+  const component = inst && project?.components.find((c) => c.id === inst.componentId);
+  if (!rootId || !inst || !component || !project) return null;
+  const copies = countInstances(project, component.id);
+  const variant = component.variants.find((v) => v.id === inst.variantId);
+  return (
+    <section className="border-b border-line bg-component-soft/60 px-4 py-3" data-testid="component-section">
+      <div className="flex items-center gap-2">
+        <span className="flex size-6 items-center justify-center rounded-md bg-component text-white"><Component className="size-3.5" /></span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs font-semibold">{component.name}</p>
+          <p className="text-2xs text-muted">{copies} copie{copies > 1 ? "s" : ""} liée{copies > 1 ? "s" : ""}</p>
+        </div>
+        <Button size="sm" variant="outline" onClick={() => detach(rootId)} title="Rendre cette copie indépendante" data-testid="detach-component">
+          <Unlink className="size-3" /> Détacher
+        </Button>
+      </div>
+      <p className="mt-2 text-2xs leading-relaxed text-fg-2">
+        Le style et la structure sont partagés : vos modifications s&apos;appliquent à toutes les copies{variant ? ` en variante « ${variant.name} »` : ""}.
+        Les textes, liens et images restent propres à cette copie.
+      </p>
+      <div className="mt-2.5 flex items-center gap-1.5">
+        <span className="w-14 shrink-0 text-2xs text-muted">Variante</span>
+        <Select
+          aria-label="Variante"
+          data-testid="variant-select"
+          className="min-w-0 flex-1"
+          value={inst.variantId ?? ""}
+          onChange={(e) => chooseVariant(rootId, e.target.value || undefined)}
+        >
+          <option value="">Par défaut</option>
+          {component.variants.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+        </Select>
+        <Button size="sm" variant="outline" aria-label="Nouvelle variante" title="Nouvelle variante à partir de ce style" data-testid="add-variant" onClick={() => newVariant(rootId)}>
+          <Plus className="size-3" />
+        </Button>
+      </div>
+      {variant && (
+        <div className="mt-1.5 flex items-center gap-1.5">
+          <span className="w-14 shrink-0 text-2xs text-muted">Nom</span>
+          <div className="min-w-0 flex-1"><CommitInput key={variant.id} ariaLabel="Nom de la variante" value={variant.name}
+            onCommit={(v) => { if (v?.trim()) renameVariantOf(component.id, variant.id, v); }} /></div>
+          <Button size="sm" variant="ghost" aria-label="Supprimer la variante" title="Supprimer la variante" onClick={() => deleteVariant(component.id, variant.id)}>
+            <Trash2 className="size-3" />
+          </Button>
+        </div>
+      )}
+    </section>
   );
 }

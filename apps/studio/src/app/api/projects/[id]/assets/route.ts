@@ -1,5 +1,6 @@
 import { newId, type Asset } from "@studioflow/core";
 import { NotFoundError, UploadError, validateUpload } from "@studioflow/storage";
+import { guard } from "@/lib/server/guard";
 import { handle, json } from "@/lib/server/http";
 import { repo } from "@/lib/server/repo";
 
@@ -10,6 +11,8 @@ type Ctx = { params: Promise<{ id: string }> };
  * the document (single writer of the document = the editor).
  */
 export async function POST(req: Request, { params }: Ctx) {
+  const denied = await guard(req);
+  if (denied) return denied;
   return handle(async () => {
     const { id } = await params;
     const project = await repo().get(id);

@@ -8,6 +8,7 @@ import {
 } from "@studioflow/core";
 import { z } from "zod";
 import { AI_MODEL, readApiKey } from "@/lib/server/ai-config";
+import { guard } from "@/lib/server/guard";
 import { handle, json, readJsonBody } from "@/lib/server/http";
 
 export const runtime = "nodejs";
@@ -120,6 +121,8 @@ function context(project: Project, pageId: string, selection: string[]): string 
 const imageBlock = (img: Image): BetaImageBlockParam => ({ type: "image", source: { type: "base64", media_type: img.media_type, data: img.data } });
 
 export async function POST(req: Request) {
+  const denied = await guard(req);
+  if (denied) return denied;
   return handle(async () => {
     const { key } = await readApiKey();
     if (!key) return json({ error: "Connecte d'abord ton compte Claude (clé API)." }, { status: 401 });

@@ -1,5 +1,6 @@
 import { BUILTIN_ASSETS } from "@studioflow/core";
 import { FORMATS } from "@studioflow/storage";
+import { guard } from "@/lib/server/guard";
 import { handle } from "@/lib/server/http";
 import { repo } from "@/lib/server/repo";
 
@@ -17,7 +18,9 @@ const SAFE_HEADERS = {
   "Cache-Control": "private, max-age=60",
 };
 
-export async function GET(_req: Request, { params }: Ctx) {
+export async function GET(req: Request, { params }: Ctx) {
+  const denied = await guard(req);
+  if (denied) return denied;
   return handle(async () => {
     const { id, file } = await params;
     const builtin = BUILTIN_ASSETS[file];
@@ -28,7 +31,9 @@ export async function GET(_req: Request, { params }: Ctx) {
   });
 }
 
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(req: Request, { params }: Ctx) {
+  const denied = await guard(req);
+  if (denied) return denied;
   return handle(async () => {
     const { id, file } = await params;
     await repo().deleteAsset(id, file);

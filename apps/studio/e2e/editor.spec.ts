@@ -304,3 +304,46 @@ test("design critique lists issues and sends fixes in build mode", async ({ page
   expect(modes[1]!.message).toContain("Contraste insuffisant");
   expect(modes[1]!.message).not.toContain("Footer serré");
 });
+
+test("shared libraries: use a component from another project and pull its updates", async ({ page: p }) => {
+  const suffix = Date.now() % 100000;
+  await newProject(p, `E2E Bibliothèque ${suffix}`);
+  const libUrl = p.url();
+  await p.getByTestId("tab-add").click();
+  await p.getByTestId("tpl-button").click();
+  await p.getByTestId("make-component").click();
+  await p.getByTestId("component-name").fill(`Bouton marque ${suffix}`);
+  await p.getByTestId("create-component").click();
+  await p.getByRole("button", { name: "Réglages du projet" }).first().click();
+  await p.getByTestId("library-toggle").check();
+  await p.keyboard.press("Escape");
+  await waitSaved(p);
+
+  await p.goto("/");
+  await newProject(p, `E2E Site ${suffix}`);
+  const siteUrl = p.url();
+  await p.getByTestId("tab-add").click();
+  const libItem = p.getByTestId("add-panel").locator("[data-testid^=library-component-]", { hasText: `Bouton marque ${suffix}` });
+  await libItem.click();
+  await expect(p.locator("[data-sf-frame] button")).toHaveText("Découvrir nos services");
+  await expect(p.getByTestId("component-section")).toContainText(`Bouton marque ${suffix}`);
+  await waitSaved(p);
+
+  // The library changes its button…
+  await p.goto(libUrl);
+  await p.locator("[data-sf-frame] button").click();
+  const radius = p.getByTestId("properties").getByLabel("Arrondi", { exact: true });
+  await radius.fill("full");
+  await radius.press("Enter");
+  await waitSaved(p);
+
+  // …the site offers the update and gets the new style.
+  await p.goto(siteUrl);
+  await p.getByTestId("tab-add").click();
+  const update = p.locator("[data-testid^=library-update-]");
+  await expect(update).toContainText("Mettre à jour (1)");
+  await update.click();
+  await expect(update).toHaveCount(0);
+  await p.getByTestId("mode-code").click();
+  await expect(p.getByTestId("code-panel")).toContainText("rounded-full");
+});

@@ -10,7 +10,7 @@ import { Logo } from "@/editor/TopBar";
 import { DesktopUpdateButton } from "@/components/desktop/UpdateButton";
 import { AccountMenu } from "@/components/auth/AccountMenu";
 
-interface Summary { id: string; name: string; updatedAt: string; pageCount: number }
+interface Summary { id: string; name: string; updatedAt: string; pageCount: number; library?: boolean }
 
 function relative(iso: string) {
   const d = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -93,7 +93,7 @@ export function Dashboard() {
                   <span className="text-lg font-semibold tracking-tight text-fg/90">{p.name}</span>
                 </div>
                 <p className="truncate text-sm font-medium">{p.name}</p>
-                <p className="mt-0.5 text-2xs text-muted">{p.pageCount} page{p.pageCount > 1 ? "s" : ""} · modifié {relative(p.updatedAt)}</p>
+                <p className="mt-0.5 text-2xs text-muted">{p.library && <span className="mr-1 rounded bg-component/10 px-1 py-px font-medium text-component">Bibliothèque</span>}{p.pageCount} page{p.pageCount > 1 ? "s" : ""} · modifié {relative(p.updatedAt)}</p>
                 <ArrowRight className="absolute bottom-4 right-4 size-4 text-muted opacity-0 transition-opacity group-hover:opacity-100" />
               </Link>
               <div className="absolute right-3 top-3">

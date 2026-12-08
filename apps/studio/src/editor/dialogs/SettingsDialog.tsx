@@ -36,6 +36,17 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
             <CommitInput value={project.settings.lang} ariaLabel="Langue" validate={(v) => (/^[a-z]{2}(-[A-Z]{2})?$/.test(v) ? undefined : "ex. fr ou en-US")}
               onCommit={(v) => v && commit("Language", (p) => { p.settings.lang = v; })} />
           </div>
+          <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-lg border border-line p-3">
+            <input type="checkbox" className="mt-0.5 accent-[var(--color-accent)]" checked={!!project.settings.library} data-testid="library-toggle"
+              onChange={(e) => { const on = e.target.checked; commit("Library", (p) => { if (on) p.settings.library = true; else delete p.settings.library; }); }} />
+            <span>
+              <span className="block text-xs font-medium">Partager ce projet comme bibliothèque</span>
+              <span className="block text-2xs leading-relaxed text-muted">
+                Ses composants liés (avec leurs variantes) deviennent utilisables dans tous les autres projets, rubrique « Ajouter ».
+                Quand tu les modifies ici, les projets qui les utilisent proposent « Mettre à jour ».
+              </span>
+            </span>
+          </label>
         </section>
 
         <section>

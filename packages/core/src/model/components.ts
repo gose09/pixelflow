@@ -267,6 +267,27 @@ export function reconcileComponents(project: Project, preferPageId?: string): bo
   return changed;
 }
 
+/**
+ * Rebuild every instance of a component from its current master (after the
+ * master was replaced from outside, e.g. a library update). Without this,
+ * `reconcileComponents` would take the old instances for edits and push them back.
+ */
+export function refreshInstances(project: Project, componentId: string): number {
+  const component = findComponent(project, componentId);
+  if (!component) return 0;
+  let n = 0;
+  for (const page of project.pages) {
+    for (const id of pageInstances(page)) {
+      const inst = page.nodes[id]!.instance!;
+      if (inst.componentId !== componentId) continue;
+      if (inst.variantId && !variantOf(component, inst.variantId)) delete inst.variantId;
+      materialize(page, id, component);
+      n++;
+    }
+  }
+  return n;
+}
+
 /* ------------------------------------------------------------- operations */
 
 /** Strip component links from a subtree (used when it becomes a master or a plain copy). */

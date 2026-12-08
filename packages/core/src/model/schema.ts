@@ -185,6 +185,8 @@ export const zCustomComponent = z.object({
   nodes: z.record(zId, zNode),
   createdAt: z.string(),
   variants: z.array(zComponentVariant).max(20).default([]),
+  /** Copied from a library project: origin and content hash at the last sync. */
+  source: z.object({ projectId: zId, componentId: zId, hash: z.string().max(40) }).optional(),
 });
 export type CustomComponent = z.infer<typeof zCustomComponent>;
 
@@ -226,6 +228,10 @@ export const zProject = z.object({
   /** Project-defined animation timelines (Webflow-like custom interactions). */
   animations: z.array(zAnimationDef).max(200).default([]),
   pages: z.array(zPage).min(1).max(100),
-  settings: z.object({ lang: z.string().regex(/^[a-z]{2}(-[A-Z]{2})?$/) }),
+  settings: z.object({
+    lang: z.string().regex(/^[a-z]{2}(-[A-Z]{2})?$/),
+    /** Shares this project's components with the other projects (« bibliothèque »). */
+    library: z.boolean().optional(),
+  }),
 });
 export type Project = z.infer<typeof zProject>;

@@ -6,6 +6,8 @@ export interface ProjectSummary {
   updatedAt: string;
   createdAt: string;
   pageCount: number;
+  /** Shared as a library (settings.library). */
+  library?: boolean;
 }
 
 export interface VersionSummary {

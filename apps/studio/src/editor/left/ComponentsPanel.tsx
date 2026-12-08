@@ -2,7 +2,7 @@
 import { TEMPLATES, countInstances, instanceRootOf, type TemplateCategory } from "@studioflow/core";
 import {
   Columns3, Component, Film, Grid3x3, Heading, Image as ImageIcon, LayoutPanelTop, Link2, Minus, MoveVertical, Pilcrow, Rows3,
-  Search, Shapes, Square, SquareMousePointer, Trash2,
+  Library, Loader2, RefreshCw, Search, Shapes, Square, SquareMousePointer, Trash2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { TextInput } from "@/components/ui/field";
 import { deleteComponent, fragmentForPayload, insertFragmentAt, makeComponent } from "../actions";
 import { beginDrag } from "../canvas/dnd";
+import { insertLibraryComponent, libraryHashes, updateLibrary, useLibraries } from "../libraries/libraries";
 import { currentPage, useEditor } from "../store";
 import { BlockThumb, hasThumb } from "./thumbs";
 
@@ -55,7 +56,7 @@ export function ComponentsPanel() {
               return (
                 <Item key={c.id} testId={`component-${c.id}`} label={c.name}
                   icon={<Component className="size-3.5 shrink-0 text-component" />}
-                  description={`${uses} copie${uses > 1 ? "s" : ""} liée${uses > 1 ? "s" : ""}${c.variants.length ? ` · ${c.variants.length} variante${c.variants.length > 1 ? "s" : ""}` : ""}`}
+                  description={`${uses} copie${uses > 1 ? "s" : ""} liée${uses > 1 ? "s" : ""}${c.variants.length ? ` · ${c.variants.length} variante${c.variants.length > 1 ? "s" : ""}` : ""}${c.source ? " · bibliothèque" : ""}`}
                   onPointerDown={(e) => beginDrag(e, { kind: "custom", componentId: c.id, label: c.name })}
                   onClick={() => insert({ kind: "custom", componentId: c.id }, c.name)}
                   extra={
@@ -70,6 +71,7 @@ export function ComponentsPanel() {
             })}
           </Group>
         )}
+        <Libraries match={match} />
         {ORDER.map((cat) => {
           const items = TEMPLATES.filter((t) => t.category === cat && (match(t.label) || match(t.description) || match(t.variant ?? "")));
           if (!items.length) return null;
@@ -109,10 +111,58 @@ export function ComponentsPanel() {
   );
 }
 
-function Group({ title, children, cols = 1 }: { title: string; children: React.ReactNode; cols?: 1 | 2 | 3 }) {
+/** Components shared by other projects (projects marked as libraries in their settings). */
+function Libraries({ match }: { match: (s: string) => boolean }) {
+  const projectId = useEditor((s) => s.project?.id);
+  const components = useEditor((s) => s.project?.components);
+  const libraries = useLibraries((s) => s.libraries);
+  const busy = useLibraries((s) => s.busy);
+  useEffect(() => {
+    if (!projectId) return;
+    const load = () => void useLibraries.getState().load(projectId);
+    load();
+    window.addEventListener("focus", load);
+    return () => window.removeEventListener("focus", load);
+  }, [projectId]);
+  if (!libraries?.length) return null;
+  const hashes = libraryHashes(libraries);
+  return (
+    <>
+      {libraries.map((lib) => {
+        const items = lib.components.filter((c) => match(c.name) || match(lib.name));
+        if (!items.length) return null;
+        const outdated = (components ?? []).filter((c) => c.source?.projectId === lib.projectId && hashes.has(`${lib.projectId}:${c.source.componentId}`) && hashes.get(`${lib.projectId}:${c.source.componentId}`) !== c.source.hash).length;
+        return (
+          <Group key={lib.projectId} title={<span className="flex items-center gap-1.5"><Library className="size-3.5 text-component" /> {lib.name}</span>}
+            action={outdated > 0 ? (
+              <Button size="sm" variant="primary" className="h-5 px-1.5 text-[10px]" disabled={busy !== null} data-testid={`library-update-${lib.projectId}`}
+                title="Applique les modifications de la bibliothèque à ce projet (les textes et images de chaque copie sont conservés)"
+                onClick={() => void updateLibrary(lib)}>
+                {busy === lib.projectId ? <Loader2 className="size-2.5 animate-spin" /> : <RefreshCw className="size-2.5" />} Mettre à jour ({outdated})
+              </Button>
+            ) : undefined}>
+            {items.map((c) => {
+              const key = `${lib.projectId}:${c.id}`;
+              const used = components?.some((x) => x.source?.projectId === lib.projectId && x.source.componentId === c.id);
+              return (
+                <Item key={c.id} testId={`library-component-${c.id}`} label={c.name}
+                  icon={busy === key ? <Loader2 className="size-3.5 shrink-0 animate-spin text-component" /> : <Component className="size-3.5 shrink-0 text-component" />}
+                  description={`${used ? "Utilisé dans ce projet" : "Cliquer pour l'ajouter"}${c.variants ? ` · ${c.variants} variante${c.variants > 1 ? "s" : ""}` : ""}`}
+                  onPointerDown={() => {}}
+                  onClick={() => { if (busy === null) void insertLibraryComponent(lib, c.id); }} />
+              );
+            })}
+          </Group>
+        );
+      })}
+    </>
+  );
+}
+
+function Group({ title, children, cols = 1, action }: { title: React.ReactNode; children: React.ReactNode; cols?: 1 | 2 | 3; action?: React.ReactNode }) {
   return (
     <div className="mt-4">
-      <p className="pb-2 text-xs font-semibold text-fg">{title}</p>
+      <div className="flex items-center justify-between gap-2 pb-2"><p className="text-xs font-semibold text-fg">{title}</p>{action}</div>
       <div className={cn("grid gap-2", cols === 2 && "grid-cols-2", cols === 3 && "grid-cols-3")}>{children}</div>
     </div>
   );

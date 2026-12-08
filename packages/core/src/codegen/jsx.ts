@@ -11,6 +11,12 @@ export interface CodegenOptions {
   breakpoints: Breakpoint[];
   /** Map an absolute node id to a component name: rendered as <Name /> instead of inline JSX. */
   componentRefs?: Map<string, string>;
+  /** Attributes passed at a component reference (linked component props): <Name a="…" />. */
+  componentProps?: Map<string, string[]>;
+  /** Inside a generated component: JS expression replacing a content prop (text, href…) of a node. */
+  propExpr?: (nodeId: string, prop: string) => string | undefined;
+  /** Inside a generated component: JS expression replacing a node's static className (variants). */
+  classExpr?: (node: SFNode) => string | undefined;
   /** Rewrites asset URLs (e.g. for the preview). Export keeps /assets/... paths. */
   resolveAssetUrl?: (src: string) => string;
 }
@@ -21,7 +27,7 @@ export function jsxString(value: string): string {
   return JSON.stringify(value);
 }
 
-function attrValue(value: string): string {
+export function attrValue(value: string): string {
   return /["\\\n{}]/.test(value) ? `{${jsxString(value)}}` : `"${value}"`;
 }
 
@@ -35,6 +41,11 @@ export function jsxText(text: string): string {
 function renderAttrs(node: SFNode, opts: CodegenOptions): string[] {
   const attrs: string[] = [];
   for (const spec of [...COMMON_ATTRS, ...(ATTRS[node.type] ?? [])]) {
+    const expr = opts.propExpr?.(node.id, spec.prop);
+    if (expr) {
+      attrs.push(`${spec.attr}={${expr}}`);
+      continue;
+    }
     const value = node.props[spec.prop];
     if (value === undefined || value === "") continue;
     if (spec.kind === "boolean") {
@@ -51,8 +62,10 @@ function renderAttrs(node: SFNode, opts: CodegenOptions): string[] {
   if (node.type === "button" && !node.props.buttonType) attrs.push(`type="button"`);
   if (node.type === "image" && node.props.alt === undefined) attrs.push(`alt=""`);
   if (node.type === "icon" || node.type === "spacer") attrs.push(`aria-hidden="true"`);
+  const classExpr = opts.classExpr?.(node);
   const classes = nodeClasses(node, opts.breakpoints);
-  if (classes.length) attrs.unshift(`className="${classes.join(" ")}"`);
+  if (classExpr) attrs.unshift(`className={${classExpr}}`);
+  else if (classes.length) attrs.unshift(`className="${classes.join(" ")}"`);
   return attrs;
 }
 
@@ -61,7 +74,10 @@ export function renderNode(nodes: Record<string, SFNode>, id: string, depth: num
   if (!node) return "";
   const pad = INDENT.repeat(depth);
   const ref = opts.componentRefs?.get(id);
-  if (ref) return `${pad}<${ref} />`;
+  if (ref) {
+    const props = opts.componentProps?.get(id) ?? [];
+    return `${pad}<${[ref, ...props].join(" ")} />`;
+  }
 
   const tag = elementTag(node);
   const attrs = renderAttrs(node, opts);
@@ -72,7 +88,8 @@ export function renderNode(nodes: Record<string, SFNode>, id: string, depth: num
   const text =
     TEXT_TYPES.has(node.type) || (TEXT_OR_CHILDREN_TYPES.has(node.type) && node.props.text !== undefined) ? node.props.text ?? "" : null;
   if (text !== null) {
-    const body = jsxText(text);
+    const textExpr = opts.propExpr?.(node.id, "text");
+    const body = textExpr ? `{${textExpr}}` : jsxText(text);
     const inline = `${pad}${open}>${body}</${tag}>`;
     if (inline.length <= 110 || !body) return inline;
     return `${pad}${open}>\n${pad}${INDENT}${body}\n${pad}</${tag}>`;

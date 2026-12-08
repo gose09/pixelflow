@@ -9,6 +9,7 @@ import type { Page, Project } from "../model/schema";
 import { toComponentName } from "../security/sanitize";
 import { animationKeyframes, projectAnimationCss } from "../model/animations";
 import { exportProjectJson } from "./json";
+import { componentApis, componentFile, instanceRefs, usedRefs, type InstanceRefs } from "./react-components";
 
 export type FileContent = string | Uint8Array;
 export type FileMap = Record<string, FileContent>;
@@ -84,19 +85,28 @@ interface ComponentFile {
  * Top-level named blocks of a page (Navbar, Hero, Footer…) become reusable
  * component files. Identical blocks across pages share one file.
  */
-function extractComponents(project: Project, page: Page, registry: Map<string, ComponentFile>): Map<string, string> {
-  const refs = new Map<string, string>();
+function extractComponents(
+  project: Project,
+  page: Page,
+  registry: Map<string, ComponentFile>,
+  linked: InstanceRefs,
+  reserved: Set<string>,
+): Map<string, string> {
+  const refs = new Map<string, string>(linked.refs);
   const root = page.nodes[page.rootId];
   if (!root) return refs;
   for (const childId of root.children) {
     const child = page.nodes[childId];
-    if (!child?.name) continue;
+    if (!child?.name || linked.refs.has(childId)) continue;
     const base = toComponentName(child.name, "Section");
     if (base === pageComponentName(page)) continue;
-    const opts: CodegenOptions = { breakpoints: project.breakpoints };
-    const icons = iconImportLine(collectIcons(page.nodes, childId));
+    const opts: CodegenOptions = { breakpoints: project.breakpoints, componentRefs: linked.refs, componentProps: linked.props };
+    const icons = iconImportLine(collectIcons(page.nodes, childId, linked.refs));
+    const imports = usedRefs(page.nodes, childId, linked.refs).map((n) => `import ${n} from "@/components/${n}";`);
     const code = [
-      ...(icons ? [icons, ""] : []),
+      ...(icons ? [icons] : []),
+      ...imports,
+      ...(icons || imports.length ? [""] : []),
       `export default function ${"__NAME__"}() {`,
       `  return (`,
       renderNode(page.nodes, childId, 2, opts),
@@ -105,23 +115,23 @@ function extractComponents(project: Project, page: Page, registry: Map<string, C
       ``,
     ].join("\n");
     let name = base;
-    for (let i = 2; registry.has(name) && registry.get(name)!.code !== code; i++) name = `${base}${i}`;
+    for (let i = 2; reserved.has(name) || (registry.has(name) && registry.get(name)!.code !== code); i++) name = `${base}${i}`;
     registry.set(name, { name, code });
     refs.set(childId, name);
   }
   return refs;
 }
 
-function pageFile(project: Project, page: Page, refs: Map<string, string>): string {
+function pageFile(project: Project, page: Page, refs: Map<string, string>, refProps: Map<string, string[]>): string {
   const header = [`import type { Metadata } from "next";`];
   if (page.codeOverride) {
     const code = page.codeOverride.code;
     return code.includes("export const metadata") ? code : `${header.join("\n")}\n\n${metadataBlock(page)}\n\n${code}`;
   }
-  const opts: CodegenOptions = { breakpoints: project.breakpoints, componentRefs: refs };
+  const opts: CodegenOptions = { breakpoints: project.breakpoints, componentRefs: refs, componentProps: refProps };
   const icons = iconImportLine(collectIcons(page.nodes, page.rootId, refs));
   if (icons) header.push(icons);
-  for (const name of [...new Set(refs.values())].sort()) header.push(`import ${name} from "@/components/${name}";`);
+  for (const name of usedRefs(page.nodes, page.rootId, refs)) header.push(`import ${name} from "@/components/${name}";`);
   return [
     ...header,
     ``,
@@ -160,7 +170,8 @@ ${routes}
 ## Structure
 
 - \`app/\` : pages et layout (métadonnées SEO incluses).
-- \`components/\` : sections réutilisables extraites des blocs nommés.
+- \`components/\` : composants React. Les composants liés de StudioFlow deviennent des composants à props
+  (textes, liens, images) avec une prop \`variant\` typée ; les blocs nommés deviennent des sections.
 - \`app/globals.css\` : tokens de design (\`@theme\`) et animations.
 - \`public/assets/\` : images, polices et fichiers du projet.
 - \`design/design.json\` : modèle de document StudioFlow complet (ré-importable).
@@ -187,7 +198,12 @@ export async function exportNextProject(project: Project, options: ExportOptions
   const files: FileMap = {};
   const warnings: string[] = [];
   const registry = new Map<string, ComponentFile>();
-  const anyIcons = project.pages.some((p) => collectIcons(p.nodes, p.rootId).length > 0 || p.codeOverride?.code.includes("lucide-react"));
+  const pageNames = new Set(project.pages.map((p) => pageComponentName(p)));
+  const apis = componentApis(project, pageNames);
+  const linkedNames = new Set([...apis.values()].map((a) => a.name));
+  const anyIcons =
+    project.pages.some((p) => collectIcons(p.nodes, p.rootId).length > 0 || p.codeOverride?.code.includes("lucide-react")) ||
+    project.components.some((c) => collectIcons(c.nodes, c.rootId).length > 0);
 
   const deps: Record<string, string> = { next: VERSIONS.next, react: VERSIONS.react, "react-dom": VERSIONS["react-dom"] };
   if (anyIcons) deps["lucide-react"] = VERSIONS["lucide-react"];
@@ -241,9 +257,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
 `;
 
   for (const page of project.pages) {
-    const refs = page.codeOverride ? new Map<string, string>() : extractComponents(project, page, registry);
+    const linked = page.codeOverride ? { refs: new Map<string, string>(), props: new Map<string, string[]>() } : instanceRefs(page, apis);
+    const refs = page.codeOverride ? new Map<string, string>() : extractComponents(project, page, registry, linked, linkedNames);
     const dir = page.path === "/" ? "app" : `app${page.path}`;
-    files[`${dir}/page.tsx`] = pageFile(project, page, refs);
+    files[`${dir}/page.tsx`] = pageFile(project, page, refs, linked.props);
     if (page.codeOverride) warnings.push(`La page « ${page.name} » utilise du code personnalisé conservé (hors périmètre visuel).`);
     for (const n of Object.values(page.nodes)) {
       if (n.animation && !animationKeyframes(n.animation.preset, project))
@@ -251,6 +268,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     }
   }
   for (const c of registry.values()) files[`components/${c.name}.tsx`] = c.code.replace("__NAME__", c.name);
+  for (const component of project.components) {
+    const api = apis.get(component.id)!;
+    files[`components/${api.name}.tsx`] = componentFile(project, component, api);
+  }
 
   // Assets: every uploaded asset + any referenced built-in asset.
   const known = new Set(project.assets.map((a) => a.fileName));

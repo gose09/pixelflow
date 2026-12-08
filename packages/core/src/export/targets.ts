@@ -7,7 +7,7 @@ import { collectIcons, jsxString, pageComponentName } from "../codegen/jsx";
 import { escapeAttr, escapeText } from "../codegen/markup";
 import { siteCss } from "../codegen/css";
 import {
-  astroFilePath, astroPage, cssPagePath, htmlFilePath, htmlPage, htmlSiteCss, pageStyles, reactCssPage, routeSlug,
+  angularPage, angularPageBase, astroFilePath, astroPage, cssPagePath, solidFilePath, solidPage, htmlFilePath, htmlPage, htmlSiteCss, pageStyles, reactCssPage, routeSlug,
   svelteFilePath, sveltePage, tailwindEntryCss, targetInfo, vueFilePath, vuePage, type CodeTarget,
 } from "../codegen/targets";
 import { animationKeyframes } from "../model/animations";
@@ -40,6 +40,23 @@ export const TARGET_VERSIONS = {
   "@sveltejs/adapter-static": "^3.0.0",
   "@sveltejs/vite-plugin-svelte": "^6.0.0",
   astro: "^5.0.0",
+  "solid-js": "^1.9.0",
+  "@solidjs/router": "^0.16.0",
+  "@solidjs/meta": "^0.29.0",
+  "vite-plugin-solid": "^2.11.0",
+  "@angular/core": "^22.0.0",
+  "@angular/common": "^22.0.0",
+  "@angular/compiler": "^22.0.0",
+  "@angular/platform-browser": "^22.0.0",
+  "@angular/router": "^22.0.0",
+  "@angular/build": "^22.0.0",
+  "@angular/cli": "^22.0.0",
+  "@angular/compiler-cli": "^22.0.0",
+  "typescript-angular": "~6.0.0",
+  rxjs: "^7.8.0",
+  tslib: "^2.8.0",
+  "@tailwindcss/postcss": "^4.1.0",
+  postcss: "^8.5.0",
 } as const;
 
 const pick = (...names: (keyof typeof TARGET_VERSIONS)[]) => Object.fromEntries(names.map((n) => [n, TARGET_VERSIONS[n]]));
@@ -380,6 +397,191 @@ const { title, description, image } = Astro.props;
   return files;
 }
 
+/* ---------------------------------------------------------------- Solid */
+
+async function exportSolid(project: Project, options: ExportOptions, warns: string[]): Promise<FileMap> {
+  const files: FileMap = {};
+  files["package.json"] = json({
+    name: projectSlug(project.name), version: "0.1.0", private: true, type: "module",
+    scripts: { dev: "vite", build: "vite build", preview: "vite preview" },
+    dependencies: pick("solid-js", "@solidjs/router", "@solidjs/meta"),
+    devDependencies: pick("vite", "vite-plugin-solid", "tailwindcss", "@tailwindcss/vite"),
+  });
+  files["vite.config.js"] = `import { defineConfig } from "vite";
+import solid from "vite-plugin-solid";
+import tailwindcss from "@tailwindcss/vite";
+
+export default defineConfig({
+  plugins: [solid(), tailwindcss()],
+});
+`;
+  files["jsconfig.json"] = json({ compilerOptions: { jsx: "preserve", jsxImportSource: "solid-js", module: "ESNext", moduleResolution: "bundler", target: "ESNext" } });
+  files[".gitignore"] = `node_modules\ndist\n`;
+  files["index.html"] = `<!doctype html>
+<html lang="${escapeAttr(project.settings.lang)}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body class="antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/index.jsx"></script>
+  </body>
+</html>
+`;
+  const interactive = projectHasInteractions(project);
+  if (interactive) files["src/interactions.js"] = INTERACTIONS_JS;
+  const routes = project.pages.map((p) =>
+    `        <Route path={${jsxString(p.path)}} component={lazy(() => import("./pages/${pageComponentName(p)}.jsx"))} />`);
+  files["src/index.jsx"] = `import { lazy } from "solid-js";
+import { render } from "solid-js/web";
+import { Router, Route } from "@solidjs/router";
+import { MetaProvider } from "@solidjs/meta";
+import "./index.css";
+${interactive ? `import "./interactions.js";\n` : ""}
+render(
+  () => (
+    <MetaProvider>
+      <Router>
+${routes.join("\n")}
+      </Router>
+    </MetaProvider>
+  ),
+  document.getElementById("root"),
+);
+`;
+  files["src/index.css"] = tailwindEntryCss(project, { importTailwind: true, assetPrefix: "/assets/" });
+  const sc = frameworkComponents(project, "solid");
+  for (const [path, code] of sc.files) files[path] = code;
+  for (const page of project.pages) files[solidFilePath(page)] = solidPage(project, page, sc);
+  files["README.md"] = readme(project, "solid", NPM_START(5173), [
+    "`src/pages/*.jsx` : une page par route (JSX Solid + classes Tailwind, `<Title>`/`<Meta>` pour le SEO).",
+    "`src/components/*.jsx` : composants liés et sections réutilisées.",
+    "`src/index.jsx` : routeur et point d'entrée.",
+    "`src/index.css` : Tailwind, tokens de design (`@theme`), polices et animations.",
+    "`public/assets/` : images, polices et fichiers.",
+  ]);
+  await collectAssets(project, options, files, warns, "public/assets/");
+  return files;
+}
+
+/* -------------------------------------------------------------- Angular */
+
+async function exportAngular(project: Project, options: ExportOptions, warns: string[]): Promise<FileMap> {
+  const files: FileMap = {};
+  const name = projectSlug(project.name);
+  const { "typescript-angular": typescript, ...versions } = TARGET_VERSIONS;
+  const ng = (...names: (keyof typeof versions)[]) => Object.fromEntries(names.map((n) => [n, versions[n]]));
+  files["package.json"] = json({
+    name, version: "0.1.0", private: true,
+    scripts: { ng: "ng", start: "ng serve", build: "ng build" },
+    dependencies: ng("@angular/common", "@angular/compiler", "@angular/core", "@angular/platform-browser", "@angular/router", "rxjs", "tslib"),
+    devDependencies: { ...ng("@angular/build", "@angular/cli", "@angular/compiler-cli", "tailwindcss", "@tailwindcss/postcss", "postcss"), typescript },
+  });
+  files["angular.json"] = json({
+    $schema: "./node_modules/@angular/cli/lib/config/schema.json",
+    version: 1,
+    cli: { analytics: false },
+    newProjectRoot: "projects",
+    projects: {
+      [name]: {
+        projectType: "application",
+        root: "",
+        sourceRoot: "src",
+        prefix: "app",
+        architect: {
+          build: {
+            builder: "@angular/build:application",
+            options: {
+              browser: "src/main.ts",
+              tsConfig: "tsconfig.app.json",
+              assets: [{ glob: "**/*", input: "public" }],
+              styles: ["src/styles.css"],
+            },
+            configurations: {
+              production: { outputHashing: "all" },
+              development: { optimization: false, extractLicenses: false, sourceMap: true },
+            },
+            defaultConfiguration: "production",
+          },
+          serve: {
+            builder: "@angular/build:dev-server",
+            configurations: { production: { buildTarget: `${name}:build:production` }, development: { buildTarget: `${name}:build:development` } },
+            defaultConfiguration: "development",
+          },
+        },
+      },
+    },
+  });
+  files["tsconfig.json"] = json({
+    compileOnSave: false,
+    compilerOptions: {
+      strict: true, noImplicitOverride: true, noPropertyAccessFromIndexSignature: true, noImplicitReturns: true,
+      noFallthroughCasesInSwitch: true, skipLibCheck: true, isolatedModules: true, experimentalDecorators: true,
+      importHelpers: true, target: "ES2022", module: "preserve",
+    },
+    angularCompilerOptions: { strictInjectionParameters: true, strictInputAccessModifiers: true, strictTemplates: true },
+  });
+  files["tsconfig.app.json"] = json({ extends: "./tsconfig.json", compilerOptions: { outDir: "./out-tsc/app", types: [] }, include: ["src/**/*.ts"] });
+  files[".postcssrc.json"] = json({ plugins: { "@tailwindcss/postcss": {} } });
+  files[".gitignore"] = `node_modules\ndist\n.angular\n`;
+  const interactive = projectHasInteractions(project);
+  if (interactive) files["public/sf-interactions.js"] = INTERACTIONS_JS;
+  const home = project.pages.find((p) => p.isHome) ?? project.pages[0]!;
+  files["src/index.html"] = `<!doctype html>
+<html lang="${escapeAttr(project.settings.lang)}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>${escapeText(home.seo.title || project.name)}</title>
+    <base href="/" />${interactive ? `\n    <script src="/sf-interactions.js" defer></script>` : ""}
+  </head>
+  <body class="antialiased">
+    <app-root></app-root>
+  </body>
+</html>
+`;
+  files["src/main.ts"] = `import { bootstrapApplication } from "@angular/platform-browser";
+import { provideRouter, withInMemoryScrolling } from "@angular/router";
+import { App } from "./app/app";
+import { routes } from "./app/app.routes";
+
+bootstrapApplication(App, {
+  providers: [provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: "top" }))],
+}).catch((err) => console.error(err));
+`;
+  files["src/app/app.ts"] = `import { Component } from "@angular/core";
+import { RouterOutlet } from "@angular/router";
+
+@Component({
+  selector: "app-root",
+  imports: [RouterOutlet],
+  template: "<router-outlet />",
+})
+export class App {}
+`;
+  const routes = project.pages.map((p) => {
+    const file = angularPageBase(p).replace(/^src\/app\//, "./");
+    return `  {\n    path: ${jsxString(p.path.replace(/^\/+/, ""))},\n    pathMatch: "full",\n    title: ${jsxString(p.seo.title || p.name)},\n    loadComponent: () => import(${jsxString(file)}).then((m) => m.${pageComponentName(p)}),\n  },`;
+  });
+  files["src/app/app.routes.ts"] = `import type { Routes } from "@angular/router";\n\nexport const routes: Routes = [\n${routes.join("\n")}\n];\n`;
+  files["src/styles.css"] = tailwindEntryCss(project, { importTailwind: true, assetPrefix: "/assets/" });
+  for (const page of project.pages) {
+    const { ts, html } = angularPage(project, page);
+    files[`${angularPageBase(page)}.ts`] = ts;
+    files[`${angularPageBase(page)}.html`] = html;
+  }
+  files["README.md"] = readme(project, "angular", "```bash\nnpm install\nnpm start\n```\n\nPuis ouvrir http://localhost:4200. Version de production : `npm run build` (dans `dist/`).", [
+    "`src/app/pages/*.page.ts|html` : une page par route (composants autonomes + classes Tailwind).",
+    "`src/app/app.routes.ts` : routes et titres des pages.",
+    "`src/styles.css` : Tailwind, tokens de design (`@theme`), polices et animations.",
+    "`public/assets/` : images, polices et fichiers.",
+    "Les composants liés sont écrits directement dans chaque page.",
+  ]);
+  await collectAssets(project, options, files, warns, "public/assets/");
+  return files;
+}
+
 /* ---------------------------------------------------------------- entry */
 
 export async function exportProject(project: Project, target: CodeTarget, options: ExportOptions): Promise<ExportResult> {
@@ -391,6 +593,8 @@ export async function exportProject(project: Project, target: CodeTarget, option
     : target === "html-css" ? await exportHtml(project, "css", options, warns)
     : target === "vue" ? await exportVue(project, options, warns)
     : target === "svelte" ? await exportSvelte(project, options, warns)
+    : target === "solid" ? await exportSolid(project, options, warns)
+    : target === "angular" ? await exportAngular(project, options, warns)
     : await exportAstro(project, options, warns);
   files["design/design.json"] = json(exportProjectJson(project, options.generator));
   return { files, warnings: warns };

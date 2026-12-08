@@ -9,7 +9,7 @@ import { sanitizeUrl } from "../security/sanitize";
 import { ATTRS, COMMON_ATTRS, TEXT_OR_CHILDREN_TYPES, TEXT_TYPES, elementTag } from "./elements";
 import { ICON_SVGS } from "./icon-svgs.generated";
 
-export type MarkupDialect = "html" | "vue" | "svelte" | "astro";
+export type MarkupDialect = "html" | "vue" | "svelte" | "astro" | "solid" | "angular";
 
 export interface MarkupOptions {
   /** Value of the `class` attribute of a node, or null for none. */
@@ -92,7 +92,11 @@ function attrs(node: SFNode, opts: MarkupOptions): string[] {
   return out;
 }
 
-const comment = (name: string) => `<!-- ${name.replace(/--+/g, "-").replace(/[<>]/g, "")} -->`;
+const comment = (name: string, dialect: MarkupDialect) =>
+  dialect === "solid" ? `{/* ${name.replace(/\*\//g, "")} */}` : `<!-- ${name.replace(/--+/g, "-").replace(/[<>]/g, "")} -->`;
+
+/** Angular reads `@` in text as the start of a control-flow block. */
+const textOf = (s: string, dialect: MarkupDialect) => (dialect === "angular" ? escapeText(s).replace(/@/g, "&#64;") : escapeText(s));
 
 export function renderMarkup(nodes: Record<string, SFNode>, id: string, depth: number, opts: MarkupOptions): string {
   const node = nodes[id];
@@ -114,7 +118,7 @@ export function renderMarkup(nodes: Record<string, SFNode>, id: string, depth: n
     TEXT_TYPES.has(node.type) || (TEXT_OR_CHILDREN_TYPES.has(node.type) && node.props.text !== undefined) ? node.props.text ?? "" : null;
   if (text !== null) {
     const textExpr = opts.propExpr?.(node.id, "text");
-    const body = textExpr ? interpolate(opts.dialect ?? "html", textExpr) : escapeText(text);
+    const body = textExpr ? interpolate(opts.dialect ?? "html", textExpr) : textOf(text, opts.dialect ?? "html");
     const inline = `${pad}${open}>${body}</${tag}>`;
     if (inline.length <= 110 || !body) return inline;
     return `${pad}${open}>\n${pad}${INDENT}${body}\n${pad}</${tag}>`;
@@ -123,7 +127,7 @@ export function renderMarkup(nodes: Record<string, SFNode>, id: string, depth: n
   const children = node.children.map((c) => {
     const child = nodes[c];
     const rendered = renderMarkup(nodes, c, depth + 1, opts);
-    return child?.name && rendered && !opts.componentRefs?.has(c) ? `${pad}${INDENT}${comment(child.name)}\n${rendered}` : rendered;
+    return child?.name && rendered && !opts.componentRefs?.has(c) ? `${pad}${INDENT}${comment(child.name, opts.dialect ?? "html")}\n${rendered}` : rendered;
   }).filter(Boolean);
   return `${pad}${open}>\n${children.join("\n")}\n${pad}</${tag}>`;
 }

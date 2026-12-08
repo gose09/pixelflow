@@ -40,7 +40,7 @@ pixelflow/
 ├── packages/core/          Cœur pur TypeScript, sans dépendance DOM/Node :
 │   ├── model/              schémas Zod, types, opérations, factories
 │   ├── tailwind/           table bidirectionnelle style ⟷ classes Tailwind ⟷ CSS
-│   ├── codegen/            modèle ⟶ TSX React/Tailwind (source), + CSS pur, HTML, Vue, Svelte, Astro (sens unique)
+│   ├── codegen/            modèle ⟶ TSX React/Tailwind (source), + CSS pur, HTML, Vue, Svelte, Astro, SolidJS, Angular (sens unique)
 │   ├── parser/             TSX ⟶ IR ⟶ modèle (sous-ensemble supporté)
 │   ├── templates/          bibliothèque de composants (Hero, Navbar…)
 │   └── export/             export JSON versionné + projet complet par langage (fichiers ⟶ ZIP)
@@ -271,9 +271,9 @@ s'il n'est pas représentable. L'éditeur reste entièrement utilisable sans IA.
 `export/targets.ts` assemble un projet complet par langage (`exportProject`). React + Tailwind reste la source :
 c'est le seul format ré-analysé vers le modèle. Les autres sont des projections à sens unique du même arbre :
 
-- `codegen/markup.ts` : rendu HTML (attributs HTML, balises fermées, `{`/`}` échappés pour Vue, Svelte et Astro),
+- `codegen/markup.ts` : rendu HTML (attributs HTML, balises fermées, `{`/`}` échappés pour Vue, Svelte, Astro, Solid et Angular, `@` pour Angular),
   icônes lucide en SVG en ligne (`icon-svgs.generated.ts`, généré par `node scripts/gen-icons.mjs`).
-- `codegen/components-markup.ts` : pour Vue, Svelte et Astro, composants liés ⟶ fichiers avec props de contenu et prop
+- `codegen/components-markup.ts` : pour Vue, Svelte, Astro et SolidJS, composants liés ⟶ fichiers avec props de contenu et prop
   `variant` (classes par variante dans le script), sections nommées ⟶ composants ; les pages les importent.
 - `codegen/css.ts` : styles du modèle ⟶ CSS pur, avec la même sémantique que les classes Tailwind
   (tokens en variables CSS, `:hover`, `@media (width < N px)` desktop-first, animations, interligne conservé).

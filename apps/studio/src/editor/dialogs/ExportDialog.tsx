@@ -16,6 +16,8 @@ const ZIP_NOTES: Record<string, string> = {
   vue: "Lancez npm install puis npm run dev.",
   svelte: "Site statique pré-rendu. Lancez npm install puis npm run dev.",
   astro: "Site statique. Lancez npm install puis npm run dev.",
+  solid: "Application Vite + SolidJS. Lancez npm install puis npm run dev.",
+  angular: "Application Angular (composants liés écrits dans chaque page). Lancez npm install puis npm start.",
 };
 
 export function ExportDialog({ open, onOpenChange, flush }: { open: boolean; onOpenChange: (o: boolean) => void; flush: () => Promise<void> }) {

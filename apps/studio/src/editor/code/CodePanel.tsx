@@ -48,7 +48,7 @@ export function CodePanel() {
 const LANGS = { css: cssLang(), html: htmlLang(), tsx: javascript({ jsx: true, typescript: true }), js: javascript() } as const;
 
 function langOf(file: CodeFile) {
-  return file.language === "css" ? LANGS.css : file.language === "tsx" ? LANGS.tsx : file.language === "js" ? LANGS.js : LANGS.html;
+  return file.language === "css" ? LANGS.css : file.language === "tsx" || file.language === "jsx" || file.language === "ts" ? LANGS.tsx : file.language === "js" ? LANGS.js : LANGS.html;
 }
 
 /** Read-only code of the page in another language (generated from the model). */

@@ -28,6 +28,8 @@ describe("output languages", () => {
       vue: ["src/pages/HomePage.vue", "src/pages/AboutPage.vue", "src/router.js", "src/main.js", "index.html", "vite.config.js"],
       svelte: ["src/routes/+page.svelte", "src/routes/about/+page.svelte", "src/routes/+layout.svelte", "svelte.config.js"],
       astro: ["src/pages/index.astro", "src/pages/about.astro", "src/layouts/Layout.astro", "astro.config.mjs"],
+      solid: ["src/pages/HomePage.jsx", "src/pages/AboutPage.jsx", "src/index.jsx", "index.html", "vite.config.js"],
+      angular: ["src/app/pages/home.page.ts", "src/app/pages/home.page.html", "src/app/pages/about.page.ts", "src/app/app.routes.ts", "src/main.ts", "angular.json", ".postcssrc.json"],
     };
     for (const t of TARGETS) {
       const { files, warnings } = await exportProject(project, t.id, { readAsset });
@@ -41,7 +43,7 @@ describe("output languages", () => {
   it("escapes braces and markup for template languages", async () => {
     const project = sample();
     const home = project.pages[0]!;
-    for (const t of ["vue", "svelte", "astro", "html-css"] as const) {
+    for (const t of ["vue", "svelte", "astro", "html-css", "solid", "angular"] as const) {
       const code = generatePageFiles(project, home, t).map((f) => f.code).join("\n");
       expect(code, t).toContain("Prix &#123;1 &lt; 2&#125; &amp; co");
       expect(code, t).not.toContain("{1 <");
@@ -130,5 +132,22 @@ describe("output languages", () => {
       const view = generatePageFiles(project, home, t as never).map((f) => f.path);
       expect(view, t).toContain(e.file);
     }
+  });
+
+  it("Solid uses JSX with class, Angular escapes @ and wires routes", async () => {
+    const project = sample();
+    const home = project.pages[0]!;
+    home.seo.description = "Bienvenue @ici";
+    const text = Object.values(home.nodes).find((n) => n.type === "text" && n.props.text !== "Prix {1 < 2} & co")!;
+    text.props.text = "Écrire à contact@site.fr";
+    const solid = generatePageFiles(project, home, "solid").map((f) => f.code).join("\n");
+    expect(solid).toContain('import { Meta, Title } from "@solidjs/meta";');
+    expect(solid).toContain('<Meta name="description" content={"Bienvenue @ici"} />');
+    expect(solid).toMatch(/<main class="/);
+    const ng = await exportProject(project, "angular", { readAsset });
+    expect(ng.files["src/app/pages/home.page.html"]).toContain("contact&#64;site.fr");
+    expect(ng.files["src/app/pages/home.page.ts"]).toContain('inject(Meta).updateTag({ name: "description", content: "Bienvenue @ici" })');
+    expect(ng.files["src/app/app.routes.ts"]).toContain('path: "about"');
+    expect(ng.files["src/app/app.routes.ts"]).toContain(".then((m) => m.AboutPage)");
   });
 });

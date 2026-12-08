@@ -30,8 +30,8 @@ bureau avec mises à jour, tests unitaires/intégration/E2E. Détails : [README]
 | Thème clair de l'éditeur | ❌ | |
 | Interactions au clic | ⚠️ partiel | Afficher, masquer, basculer, onglets (`data-sf-action`/`data-sf-target` + `hidden`, petit script commun à tous les langages). Pas encore : états visuels de l'élément cliqué (onglet actif stylé, chevron qui pivote) éditables visuellement, ni de modales avec fond |
 | Animations 3D (rotateX/Y, perspective) et couleurs animées | ❌ | Les timelines couvrent opacité, déplacement, échelle, rotation, flou |
-| Édition du code en Vue / Svelte / Astro / HTML | ❌ | Ces langages sont générés à sens unique (lecture seule) ; seul React + Tailwind est ré-analysé vers le design |
-| Composants dans les langages autres que React | ⚠️ partiel | Vue, Svelte et Astro : fichiers séparés (props de contenu + `variant`, sections nommées). HTML et React + CSS Modules : composants écrits en ligne. Les pages en code React personnalisé n'existent qu'en React + Tailwind |
+| Édition du code en Vue / Svelte / Astro / SolidJS / Angular / HTML | ❌ | Ces langages sont générés à sens unique (lecture seule) ; seul React + Tailwind est ré-analysé vers le design |
+| Composants dans les langages autres que React | ⚠️ partiel | Vue, Svelte, Astro et SolidJS : fichiers séparés (props de contenu + `variant`, sections nommées). HTML, Angular et React + CSS Modules : composants écrits en ligne. Les pages en code React personnalisé n'existent qu'en React + Tailwind |
 | HTML + Tailwind en production | ⚠️ partiel | Tailwind est chargé par CDN (`@tailwindcss/browser`) : idéal pour un site simple, à compiler avec `@tailwindcss/cli` pour la production |
 
 ## Phase 2 — plateforme

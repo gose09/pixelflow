@@ -13,10 +13,10 @@ import { createClassNamer } from "./css";
 import { pageComponentName } from "./jsx";
 import { renderMarkup, type MarkupOptions } from "./markup";
 
-export type FrameworkDialect = "vue" | "svelte" | "astro";
+export type FrameworkDialect = "vue" | "svelte" | "astro" | "solid";
 
-const EXT: Record<FrameworkDialect, string> = { vue: "vue", svelte: "svelte", astro: "astro" };
-const DIR: Record<FrameworkDialect, string> = { vue: "src/components", svelte: "src/lib/components", astro: "src/components" };
+const EXT: Record<FrameworkDialect, string> = { vue: "vue", svelte: "svelte", astro: "astro", solid: "jsx" };
+const DIR: Record<FrameworkDialect, string> = { vue: "src/components", svelte: "src/lib/components", astro: "src/components", solid: "src/components" };
 
 export function componentPath(dialect: FrameworkDialect, name: string): string {
   return `${DIR[dialect]}/${name}.${EXT[dialect]}`;
@@ -26,7 +26,7 @@ export function componentPath(dialect: FrameworkDialect, name: string): string {
 export function componentImport(dialect: FrameworkDialect, name: string, from: { page: true; depth: number } | { page: false }): string {
   if (dialect === "svelte") return `$lib/components/${name}.svelte`;
   if (!from.page) return `./${name}.${EXT[dialect]}`;
-  if (dialect === "vue") return `../components/${name}.vue`;
+  if (dialect === "vue" || dialect === "solid") return `../components/${name}.${EXT[dialect]}`;
   return `${"../".repeat(from.depth + 1)}components/${name}.astro`;
 }
 
@@ -55,6 +55,21 @@ function scriptBlock(dialect: FrameworkDialect, lines: string[]): string[] {
   return [open, ...lines.map((l) => (l ? indent + l : l)), "</script>", ""];
 }
 
+/** A Solid component module (JSX). */
+function solidModule(imports: string[], decls: string[], name: string, params: string, setup: string[], markup: string): string {
+  return [
+    ...(imports.length ? [...imports, ""] : []),
+    ...(decls.length ? [...decls, ""] : []),
+    `export default function ${name}(${params}) {`,
+    ...setup.map((l) => `  ${l}`),
+    `  return (`,
+    markup,
+    `  );`,
+    `}`,
+    ``,
+  ].join("\n");
+}
+
 function body(dialect: FrameworkDialect, markup: string): string[] {
   return dialect === "vue" ? ["<template>", markup, "</template>", ""] : [markup, ""];
 }
@@ -77,15 +92,16 @@ function linkedFile(project: P, component: CustomComponent, api: ComponentApi, d
       classKey.set(id, key);
     }
   }
-  const markup = renderMarkup(component.nodes, component.rootId, dialect === "vue" ? 1 : 0, {
+  const ref = (name: string) => (dialect === "solid" ? `p.${name}` : name);
+  const markup = renderMarkup(component.nodes, component.rootId, dialect === "vue" ? 1 : dialect === "solid" ? 2 : 0, {
     dialect,
     classOf,
     propExpr: (nodeId, key) => {
       const p = byNode.get(`${nodeId}:${key}`);
       if (!p) return undefined;
-      return p.defaultValue === "" && key !== "text" ? `${p.name} || undefined` : p.name;
+      return p.defaultValue === "" && key !== "text" ? `${ref(p.name)} || undefined` : ref(p.name);
     },
-    classExpr: (n) => (classKey.has(n.id) ? `variantClasses.${classKey.get(n.id)}[variant]` : undefined),
+    classExpr: (n) => (classKey.has(n.id) ? `variantClasses.${classKey.get(n.id)}[${ref("variant")}]` : undefined),
   });
   const variantKeys = ["default", ...api.variants.values()];
   const classesDecl = variantClasses.length
@@ -96,6 +112,18 @@ function linkedFile(project: P, component: CustomComponent, api: ComponentApi, d
       ]
     : [];
   const header = `// Composant « ${component.name.replace(/\*\//g, "")} » exporté depuis StudioFlow.`;
+  if (dialect === "solid") {
+    const defaults = [...api.props.map((p) => `${p.name}: ${lit(p.defaultValue)}`), ...(hasVariants ? [`variant: "default"`] : [])];
+    const withProps = defaults.length > 0;
+    return solidModule(
+      withProps ? [`import { mergeProps } from "solid-js";`] : [],
+      [header, ...classesDecl],
+      api.name,
+      withProps ? "props" : "",
+      withProps ? [`const p = mergeProps({ ${defaults.join(", ")} }, props);${hasVariants ? ` // variant : ${variantKeys.join(" | ")}` : ""}`] : [],
+      markup,
+    );
+  }
   let script: string[] = [];
   if (dialect === "vue") {
     const props = [
@@ -120,11 +148,12 @@ function linkedFile(project: P, component: CustomComponent, api: ComponentApi, d
 }
 
 /** Source of a section component (no props), importing the linked components it contains. */
-function sectionFile(page: Page, rootId: string, refs: PageRefs, dialect: FrameworkDialect, classOf: MarkupOptions["classOf"]): string {
+function sectionFile(page: Page, rootId: string, refs: PageRefs, dialect: FrameworkDialect, classOf: MarkupOptions["classOf"], name: string): string {
   const imports = usedRefs(page.nodes, rootId, refs.refs).map((n) => `import ${n} from ${lit(componentImport(dialect, n, { page: false }))};`);
-  const markup = renderMarkup(page.nodes, rootId, dialect === "vue" ? 1 : 0, {
+  const markup = renderMarkup(page.nodes, rootId, dialect === "vue" ? 1 : dialect === "solid" ? 2 : 0, {
     dialect, classOf, componentRefs: refs.refs, componentAttrs: refs.attrs,
   });
+  if (dialect === "solid") return solidModule(imports, [], name, "", [], markup);
   return [...scriptBlock(dialect, imports), ...body(dialect, markup)].join("\n");
 }
 
@@ -140,7 +169,7 @@ export function frameworkComponents(project: P, dialect: FrameworkDialect): Fram
     const api = apis.get(component.id)!;
     files.set(componentPath(dialect, api.name), linkedFile(project, component, api, dialect, classOf));
   }
-  const sections = new Map<string, string>(); // name → code
+  const sections = new Map<string, { cmp: string; code: string }>(); // name → source (cmp: written under the base name)
   for (const page of project.pages) {
     if (page.codeOverride) continue;
     const linked: PageRefs = { refs: new Map(), attrs: new Map() };
@@ -155,15 +184,16 @@ export function frameworkComponents(project: P, dialect: FrameworkDialect): Fram
       if (!child?.name || linked.refs.has(childId)) continue;
       const base = toComponentName(child.name, "Section");
       if (base === pageComponentName(page)) continue;
-      const code = sectionFile(page, childId, linked, dialect, classOf);
+      // The name is part of a Solid module: compare sources written under the base name.
+      const code = sectionFile(page, childId, linked, dialect, classOf, base);
       let name = base;
-      for (let i = 2; reserved.has(name) || (sections.has(name) && sections.get(name) !== code); i++) name = `${base}${i}`;
-      sections.set(name, code);
+      for (let i = 2; reserved.has(name) || (sections.has(name) && sections.get(name)!.cmp !== code); i++) name = `${base}${i}`;
+      if (!sections.has(name)) sections.set(name, { cmp: code, code: name === base ? code : sectionFile(page, childId, linked, dialect, classOf, name) });
       refs.refs.set(childId, name);
     }
     pages.set(page.id, refs);
   }
-  for (const [name, code] of sections) files.set(componentPath(dialect, name), code);
+  for (const [name, { code }] of sections) files.set(componentPath(dialect, name), code);
   return { files, pages };
 }
 

@@ -13,8 +13,8 @@ import { usedRefs } from "../export/react-components";
 import { escapeAttr, escapeText, renderMarkup, type MarkupOptions } from "./markup";
 import { componentImport, frameworkComponents, pageComponentFiles, type FrameworkComponents, type FrameworkDialect } from "./components-markup";
 
-export type CodeTarget = "react-tailwind" | "react-css" | "html-tailwind" | "html-css" | "vue" | "svelte" | "astro";
-export type CodeLanguage = "tsx" | "css" | "html" | "vue" | "svelte" | "astro" | "js" | "json" | "md";
+export type CodeTarget = "react-tailwind" | "react-css" | "html-tailwind" | "html-css" | "vue" | "svelte" | "astro" | "solid" | "angular";
+export type CodeLanguage = "tsx" | "jsx" | "ts" | "css" | "html" | "vue" | "svelte" | "astro" | "js" | "json" | "md";
 
 export interface TargetInfo {
   id: CodeTarget;
@@ -34,6 +34,8 @@ export const TARGETS: TargetInfo[] = [
   { id: "vue", label: "Vue 3", description: "Vite + Vue 3 + Vue Router + Tailwind CSS v4", styling: "tailwind", editable: false },
   { id: "svelte", label: "Svelte", description: "SvelteKit (site statique) + Svelte 5 + Tailwind CSS v4", styling: "tailwind", editable: false },
   { id: "astro", label: "Astro", description: "Astro (site statique) + Tailwind CSS v4", styling: "tailwind", editable: false },
+  { id: "solid", label: "SolidJS", description: "Vite + SolidJS + Solid Router + Tailwind CSS v4", styling: "tailwind", editable: false },
+  { id: "angular", label: "Angular", description: "Angular (composants autonomes, routeur) + Tailwind CSS v4", styling: "tailwind", editable: false },
 ];
 
 export function targetInfo(id: CodeTarget): TargetInfo {
@@ -273,7 +275,7 @@ export function metadataBlock(page: Page, project?: Pick<Project, "name">): stri
 function frameworkBody(project: P, page: Page, dialect: FrameworkDialect, depth: number, fc?: FrameworkComponents) {
   const refs = fc?.pages.get(page.id);
   const markup = page.codeOverride
-    ? `${"  ".repeat(depth)}<!-- ${OVERRIDE_NOTE} -->`
+    ? `${"  ".repeat(depth)}${dialect === "solid" ? `{/* ${OVERRIDE_NOTE} */}` : `<!-- ${OVERRIDE_NOTE} -->`}`
     : renderMarkup(page.nodes, page.rootId, depth, { dialect, classOf: tailwindClass(project), componentRefs: refs?.refs, componentAttrs: refs?.attrs });
   const names = refs && !page.codeOverride ? usedRefs(page.nodes, page.rootId, refs.refs) : [];
   const imports = names.map((n) => `import ${n} from ${JSON.stringify(componentImport(dialect, n, { page: true, depth: Math.max(0, depthOf(page) - 1) }))};`);
@@ -340,12 +342,65 @@ export function astroFilePath(page: Page): string {
 
 /* --------------------------------------------------------- code view */
 
+export function solidPage(project: P, page: Page, fc?: FrameworkComponents): string {
+  const { markup, imports } = frameworkBody(project, page, "solid", 3, fc);
+  const { seo } = page;
+  return [
+    `import { ${seo.description ? "Meta, " : ""}Title } from "@solidjs/meta";`,
+    ...imports,
+    ``,
+    `export default function ${pageComponentName(page)}() {`,
+    `  return (`,
+    `    <>`,
+    `      <Title>{${JSON.stringify(seoTitle(project, page))}}</Title>`,
+    ...(seo.description ? [`      <Meta name="description" content={${JSON.stringify(seo.description)}} />`] : []),
+    markup,
+    `    </>`,
+    `  );`,
+    `}`,
+    ``,
+  ].join("\n");
+}
+
+export function solidFilePath(page: Page): string {
+  return `src/pages/${pageComponentName(page)}.jsx`;
+}
+
+/** Angular file base of a page: home.page, a-propos.page… */
+export function angularPageBase(page: Pick<Page, "path">): string {
+  return `src/app/pages/${routeSlug(page).replace(/\//g, "-") || "home"}.page`;
+}
+
+export function angularPage(project: P, page: Page): { ts: string; html: string } {
+  const name = pageComponentName(page);
+  const base = angularPageBase(page).split("/").pop()!;
+  const html = page.codeOverride
+    ? `<!-- ${OVERRIDE_NOTE} -->\n`
+    : renderMarkup(page.nodes, page.rootId, 0, { dialect: "angular", classOf: tailwindClass(project) }) + "\n";
+  const description = page.seo.description;
+  const ts = [
+    `import { Component${description ? ", inject" : ""} } from "@angular/core";`,
+    ...(description ? [`import { Meta } from "@angular/platform-browser";`] : []),
+    ``,
+    `@Component({`,
+    `  selector: "app-${base.replace(/\.page$/, "")}-page",`,
+    `  templateUrl: "./${base}.html",`,
+    `})`,
+    `export class ${name} {`,
+    ...(description ? [`  constructor() {`, `    inject(Meta).updateTag({ name: "description", content: ${JSON.stringify(description)} });`, `  }`] : []),
+    `}`,
+    ``,
+  ].join("\n");
+  return { ts, html };
+}
+
 /** Extra file shown in the code view when the page uses click interactions. */
 export function interactionsFile(page: Page, target: CodeTarget): CodeFile[] {
   if (page.codeOverride || !pageHasInteractions(page)) return [];
   const path = {
     "react-tailwind": "public/sf-interactions.js", "react-css": "public/sf-interactions.js", "html-tailwind": "scripts/interactions.js",
     "html-css": "scripts/interactions.js", vue: "src/interactions.js", svelte: "src/lib/interactions.js", astro: "src/scripts/interactions.js",
+    solid: "src/interactions.js", angular: "public/sf-interactions.js",
   }[target];
   return [{ path, language: "js", code: INTERACTIONS_JS }];
 }
@@ -406,6 +461,22 @@ function pageFiles(project: P, page: Page, target: CodeTarget): CodeFile[] {
         { path: astroFilePath(page), language: "astro", code: astroPage(project, page, fc) },
         ...pageComponentFiles(fc, page, "astro").map(([path, code]) => ({ path, language: "astro" as const, code })),
         { path: "src/styles/global.css", language: "css", code: tailwindEntryCss(project, { importTailwind: true, assetPrefix: "/assets/" }) },
+      ];
+    }
+    case "solid": {
+      const fc = frameworkComponents(project, "solid");
+      return [
+        { path: solidFilePath(page), language: "jsx", code: solidPage(project, page, fc) },
+        ...pageComponentFiles(fc, page, "solid").map(([path, code]) => ({ path, language: "jsx" as const, code })),
+        { path: "src/index.css", language: "css", code: tailwindEntryCss(project, { importTailwind: true, assetPrefix: "/assets/" }) },
+      ];
+    }
+    case "angular": {
+      const { ts, html } = angularPage(project, page);
+      return [
+        { path: `${angularPageBase(page)}.html`, language: "html", code: html },
+        { path: `${angularPageBase(page)}.ts`, language: "ts", code: ts },
+        { path: "src/styles.css", language: "css", code: tailwindEntryCss(project, { importTailwind: true, assetPrefix: "/assets/" }) },
       ];
     }
   }

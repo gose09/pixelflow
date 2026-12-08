@@ -122,6 +122,18 @@ export function componentApis(project: Project, reservedNames: Set<string>): Map
   return apis;
 }
 
+/** Classes of a node per variant key ("default" first), or null when no variant changes them. */
+export function variantClassLists(project: Pick<Project, "breakpoints">, component: CustomComponent, api: ComponentApi, node: SFNode): [string, string][] | null {
+  const base = nodeClasses(node, project.breakpoints).join(" ");
+  const entries: [string, string][] = [["default", base]];
+  for (const v of component.variants) {
+    const patch = v.styles[node.id];
+    const patched = patch ? { ...node, style: { ...node.style, ...patch.style }, hover: { ...node.hover, ...patch.hover } } : node;
+    entries.push([api.variants.get(v.id)!, nodeClasses(patched, project.breakpoints).join(" ")]);
+  }
+  return entries.every(([, c]) => c === base) ? null : entries;
+}
+
 /** Source of `components/<Name>.tsx` for a linked component. */
 export function componentFile(project: Project, component: CustomComponent, api: ComponentApi): string {
   const byNode = new Map<string, ComponentProp>(api.props.map((p) => [`${p.nodeId}:${p.key}`, p]));
@@ -135,15 +147,8 @@ export function componentFile(project: Project, component: CustomComponent, api:
     },
     classExpr: hasVariants
       ? (node) => {
-          const base = nodeClasses(node, project.breakpoints).join(" ");
-          const entries: [string, string][] = [["default", base]];
-          for (const v of component.variants) {
-            const patch = v.styles[node.id];
-            const patched = patch ? { ...node, style: { ...node.style, ...patch.style }, hover: { ...node.hover, ...patch.hover } } : node;
-            entries.push([api.variants.get(v.id)!, nodeClasses(patched, project.breakpoints).join(" ")]);
-          }
-          if (entries.every(([, c]) => c === base)) return undefined;
-          return `{ ${entries.map(([k, c]) => `${jsxString(k)}: ${jsxString(c)}`).join(", ")} }[variant]`;
+          const entries = variantClassLists(project, component, api, node);
+          return entries ? `{ ${entries.map(([k, c]) => `${jsxString(k)}: ${jsxString(c)}`).join(", ")} }[variant]` : undefined;
         }
       : undefined,
   };
@@ -175,24 +180,33 @@ export interface InstanceRefs {
   props: Map<string, string[]>;
 }
 
-/** Every instance of a page rendered as `<Name … />` with the props that differ from the master. */
-export function instanceRefs(page: Page, apis: Map<string, ComponentApi>): InstanceRefs {
-  const refs = new Map<string, string>();
-  const props = new Map<string, string[]>();
+/** Every instance of a page: component name + the prop values that differ from the master (raw strings). */
+export function instanceValues(page: Page, apis: Map<string, ComponentApi>): Map<string, { name: string; attrs: [string, string][] }> {
+  const out = new Map<string, { name: string; attrs: [string, string][] }>();
   for (const id of collectSubtree(page.nodes, page.rootId)) {
     const inst = page.nodes[id]?.instance;
     const api = inst && apis.get(inst.componentId);
     if (!inst || !api) continue;
     const map = instanceNodes(page, id);
-    const attrs: string[] = [];
+    const attrs: [string, string][] = [];
     for (const p of api.props) {
       const value = propValue(p.key, map.get(p.nodeId)?.props[p.key]);
-      if (value !== p.defaultValue) attrs.push(`${p.name}=${attrValue(value)}`);
+      if (value !== p.defaultValue) attrs.push([p.name, value]);
     }
     const variant = inst.variantId && api.variants.get(inst.variantId);
-    if (variant) attrs.push(`variant=${jsxString(variant)}`);
-    refs.set(id, api.name);
-    props.set(id, attrs);
+    if (variant) attrs.push(["variant", variant]);
+    out.set(id, { name: api.name, attrs });
+  }
+  return out;
+}
+
+/** Every instance of a page rendered as `<Name … />` with the props that differ from the master. */
+export function instanceRefs(page: Page, apis: Map<string, ComponentApi>): InstanceRefs {
+  const refs = new Map<string, string>();
+  const props = new Map<string, string[]>();
+  for (const [id, { name, attrs }] of instanceValues(page, apis)) {
+    refs.set(id, name);
+    props.set(id, attrs.map(([k, v]) => (k === "variant" ? `variant=${jsxString(v)}` : `${k}=${attrValue(v)}`)));
   }
   return { refs, props };
 }

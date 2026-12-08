@@ -9,7 +9,9 @@ import type { Page, Project, SFNode } from "../model/schema";
 import { nodeClasses } from "../tailwind/node-classes";
 import { createClassNamer, cssThemeContext, fontFacesCss, hasCss, nodeCssRules, siteCss } from "./css";
 import { generatePageCode, jsxString, pageComponentName, renderNode, collectIcons, iconImportLine } from "./jsx";
+import { usedRefs } from "../export/react-components";
 import { escapeAttr, escapeText, renderMarkup, type MarkupOptions } from "./markup";
+import { componentImport, frameworkComponents, pageComponentFiles, type FrameworkComponents, type FrameworkDialect } from "./components-markup";
 
 export type CodeTarget = "react-tailwind" | "react-css" | "html-tailwind" | "html-css" | "vue" | "svelte" | "astro";
 export type CodeLanguage = "tsx" | "css" | "html" | "vue" | "svelte" | "astro" | "js" | "json" | "md";
@@ -48,7 +50,7 @@ export interface CodeFile {
   code: string;
 }
 
-type P = Pick<Project, "breakpoints" | "tokens" | "assets" | "animations" | "pages" | "settings" | "name">;
+type P = Pick<Project, "breakpoints" | "tokens" | "assets" | "animations" | "pages" | "settings" | "name" | "components">;
 
 /* ----------------------------------------------------------------- paths */
 
@@ -267,10 +269,23 @@ export function metadataBlock(page: Page, project?: Pick<Project, "name">): stri
   return `export const metadata: Metadata = {\n  title: ${jsxString(seo.title || page.name || project?.name || "")},\n  description: ${jsxString(seo.description)},${og}\n};`;
 }
 
-export function vuePage(project: P, page: Page): string {
+/** Markup + component imports of a framework page. */
+function frameworkBody(project: P, page: Page, dialect: FrameworkDialect, depth: number, fc?: FrameworkComponents) {
+  const refs = fc?.pages.get(page.id);
+  const markup = page.codeOverride
+    ? `${"  ".repeat(depth)}<!-- ${OVERRIDE_NOTE} -->`
+    : renderMarkup(page.nodes, page.rootId, depth, { dialect, classOf: tailwindClass(project), componentRefs: refs?.refs, componentAttrs: refs?.attrs });
+  const names = refs && !page.codeOverride ? usedRefs(page.nodes, page.rootId, refs.refs) : [];
+  const imports = names.map((n) => `import ${n} from ${JSON.stringify(componentImport(dialect, n, { page: true, depth: Math.max(0, depthOf(page) - 1) }))};`);
+  return { markup, imports };
+}
+
+export function vuePage(project: P, page: Page, fc?: FrameworkComponents): string {
+  const { markup, imports } = frameworkBody(project, page, "vue", 1, fc);
   return [
+    ...(imports.length ? ["<script setup>", ...imports, "</script>", ""] : []),
     `<template>`,
-    markupBody(project, page, 1, { classOf: tailwindClass(project) }),
+    markup,
     `</template>`,
     ``,
   ].join("\n");
@@ -280,13 +295,15 @@ export function vueFilePath(page: Page): string {
   return `src/pages/${pageComponentName(page)}.vue`;
 }
 
-export function sveltePage(project: P, page: Page): string {
+export function sveltePage(project: P, page: Page, fc?: FrameworkComponents): string {
+  const { markup, imports } = frameworkBody(project, page, "svelte", 0, fc);
   return [
+    ...(imports.length ? ["<script>", ...imports.map((l) => `  ${l}`), "</script>", ""] : []),
     `<svelte:head>`,
     ...headTags(project, page, "  "),
     `</svelte:head>`,
     ``,
-    markupBody(project, page, 0, { classOf: tailwindClass(project) }),
+    markup,
     ``,
   ].join("\n");
 }
@@ -296,19 +313,21 @@ export function svelteFilePath(page: Page): string {
   return s ? `src/routes/${s}/+page.svelte` : "src/routes/+page.svelte";
 }
 
-export function astroPage(project: P, page: Page): string {
+export function astroPage(project: P, page: Page, fc?: FrameworkComponents): string {
   const depth = Math.max(1, depthOf(page));
   const { seo } = page;
   const props = [`title={${JSON.stringify(seoTitle(project, page))}}`];
   if (seo.description) props.push(`description={${JSON.stringify(seo.description)}}`);
   if (seo.ogImage) props.push(`image={${JSON.stringify(seo.ogImage)}}`);
+  const { markup, imports } = frameworkBody(project, page, "astro", 1, fc);
   return [
     `---`,
     `import Layout from "${"../".repeat(depth)}layouts/Layout.astro";`,
+    ...imports,
     `---`,
     ``,
     `<Layout ${props.join(" ")}>`,
-    markupBody(project, page, 1, { classOf: tailwindClass(project) }),
+    markup,
     `</Layout>`,
     ``,
   ].join("\n");
@@ -365,20 +384,29 @@ function pageFiles(project: P, page: Page, target: CodeTarget): CodeFile[] {
         { path: "styles/site.css", language: "css", code: htmlSiteCss(project, "css") },
       ];
     }
-    case "vue":
+    case "vue": {
+      const fc = frameworkComponents(project, "vue");
       return [
-        { path: vueFilePath(page), language: "vue", code: vuePage(project, page) },
+        { path: vueFilePath(page), language: "vue", code: vuePage(project, page, fc) },
+        ...pageComponentFiles(fc, page, "vue").map(([path, code]) => ({ path, language: "vue" as const, code })),
         { path: "src/style.css", language: "css", code: tailwindEntryCss(project, { importTailwind: true, assetPrefix: "/assets/" }) },
       ];
-    case "svelte":
+    }
+    case "svelte": {
+      const fc = frameworkComponents(project, "svelte");
       return [
-        { path: svelteFilePath(page), language: "svelte", code: sveltePage(project, page) },
+        { path: svelteFilePath(page), language: "svelte", code: sveltePage(project, page, fc) },
+        ...pageComponentFiles(fc, page, "svelte").map(([path, code]) => ({ path, language: "svelte" as const, code })),
         { path: "src/app.css", language: "css", code: tailwindEntryCss(project, { importTailwind: true, assetPrefix: "/assets/" }) },
       ];
-    case "astro":
+    }
+    case "astro": {
+      const fc = frameworkComponents(project, "astro");
       return [
-        { path: astroFilePath(page), language: "astro", code: astroPage(project, page) },
+        { path: astroFilePath(page), language: "astro", code: astroPage(project, page, fc) },
+        ...pageComponentFiles(fc, page, "astro").map(([path, code]) => ({ path, language: "astro" as const, code })),
         { path: "src/styles/global.css", language: "css", code: tailwindEntryCss(project, { importTailwind: true, assetPrefix: "/assets/" }) },
       ];
+    }
   }
 }

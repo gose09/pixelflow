@@ -55,6 +55,7 @@ docker compose up -d --build
 | Aperçu | iframe *sandbox* (origine opaque) avec compilation Tailwind locale, navigation entre pages |
 | Sauvegarde | Auto-save (800 ms), détection de conflit (409), versions nommées et restauration |
 | Export | JSON versionné et documenté ; ZIP d'un projet exécutable dans **7 langages** : React + Tailwind (Next.js), React + CSS Modules, HTML + Tailwind, HTML + CSS pur, Vue 3, Svelte (SvelteKit), Astro |
+| Composants Vue / Svelte / Astro | Les composants liés deviennent `Carte.vue` / `Carte.svelte` / `Carte.astro` avec props de contenu et `variant` ; les sections nommées (Navbar, Hero…) deviennent des composants importés par les pages |
 | Langages dans la vue code | Sélecteur de langage : la page s'affiche en Vue, Svelte, Astro, HTML ou CSS (lecture seule, onglets par fichier) ; React + Tailwind reste le format éditable synchronisé avec le design |
 | Assistant Claude | Panneau de chat (clé d'API stockée côté serveur) : Claude crée et modifie les pages via des outils validés par Zod, **regarde le rendu** (captures du canvas) pour corriger son travail et **reproduit un site à partir d'une image** jointe ; chaque changement est annulable |
 | Pages | Création en un clic à partir de modèles (accueil, à propos, tarifs, blog, boutique, contact), onglets de pages sur le canvas |

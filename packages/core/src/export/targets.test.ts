@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { generatePageFiles, nodeCssRules, cssThemeContext, TARGETS, relativeUrlResolver } from "../codegen";
 import { createProject } from "../model/factory";
-import { addPage, insertFragment } from "../model/operations";
+import { addVariant, createComponentFromNode, insertInstance, reconcileComponents, setInstanceVariant } from "../model/components";
+import { addPage, insertFragment, setProp, setStyle } from "../model/operations";
 import { getTemplate } from "../templates/library";
 import { exportProject } from "./targets";
 
@@ -41,7 +42,7 @@ describe("output languages", () => {
     const project = sample();
     const home = project.pages[0]!;
     for (const t of ["vue", "svelte", "astro", "html-css"] as const) {
-      const code = generatePageFiles(project, home, t)[0]!.code;
+      const code = generatePageFiles(project, home, t).map((f) => f.code).join("\n");
       expect(code, t).toContain("Prix &#123;1 &lt; 2&#125; &amp; co");
       expect(code, t).not.toContain("{1 <");
       expect(code, t).toContain("<svg");
@@ -90,5 +91,44 @@ describe("output languages", () => {
     const { files, warnings } = await exportProject(project, "vue", { readAsset });
     expect(files["src/pages/AboutPage.vue"]).toContain("<!--");
     expect(warnings[0]).toContain("About");
+  });
+
+  it("writes components as separate files for Vue, Svelte and Astro", async () => {
+    const project = sample();
+    const home = project.pages[0]!;
+    // A linked component with a text prop and a variant, used twice with different content.
+    const btn = getTemplate("button")!.create();
+    btn.nodes[btn.rootId]!.name = "Bouton";
+    const btnId = insertFragment(home, home.rootId, 99, btn);
+    const componentId = createComponentFromNode(project, home, btnId, "Bouton principal");
+    const variantId = addVariant(project, componentId, "Sombre");
+    const copy = insertInstance(project, home, componentId, home.rootId, 99);
+    setInstanceVariant(project, home, copy, variantId);
+    setStyle(home, copy, { kind: "base" }, "backgroundColor", "zinc-900");
+    reconcileComponents(project, home.id);
+    setProp(home, copy, "text", "Autre libellé");
+
+    const expectations = {
+      vue: { file: "src/components/BoutonPrincipal.vue", page: "src/pages/HomePage.vue", imp: `import BoutonPrincipal from "../components/BoutonPrincipal.vue";`, prop: `boutonLabel: { type: String, default: "Découvrir nos services" }`, use: `{{ boutonLabel }}`, cls: `:class="variantClasses.bouton[variant]"` },
+      svelte: { file: "src/lib/components/BoutonPrincipal.svelte", page: "src/routes/+page.svelte", imp: `import BoutonPrincipal from "$lib/components/BoutonPrincipal.svelte";`, prop: `let { boutonLabel = "Découvrir nos services", variant = "default" } = $props();`, use: `{boutonLabel}`, cls: `class={variantClasses.bouton[variant]}` },
+      astro: { file: "src/components/BoutonPrincipal.astro", page: "src/pages/index.astro", imp: `import BoutonPrincipal from "../components/BoutonPrincipal.astro";`, prop: `const { boutonLabel = "Découvrir nos services", variant = "default" } = Astro.props;`, use: `{boutonLabel}`, cls: `class={variantClasses.bouton[variant]}` },
+    } as const;
+    for (const [t, e] of Object.entries(expectations)) {
+      const { files } = await exportProject(project, t as never, { readAsset });
+      const comp = files[e.file] as string;
+      expect(comp, t).toContain(e.prop);
+      expect(comp, t).toContain(e.use);
+      expect(comp, t).toContain(e.cls);
+      expect(comp, t).toContain(`"sombre": "`);
+      const page = files[e.page] as string;
+      expect(page, t).toContain(e.imp);
+      expect(page, t).toContain(`<BoutonPrincipal />`);
+      expect(page, t).toContain(`<BoutonPrincipal boutonLabel="Autre libellé" variant="sombre" />`);
+      expect(page, t).toMatch(/<Navbar \/>/);
+      expect(Object.keys(files).some((f) => f.endsWith(`/Navbar.${t}`)), t).toBe(true);
+      if (t === "astro") expect(files["src/pages/about.astro"]).toMatch(/import Navbar2? from "\.\.\/components\/Navbar2?\.astro";/);
+      const view = generatePageFiles(project, home, t as never).map((f) => f.path);
+      expect(view, t).toContain(e.file);
+    }
   });
 });

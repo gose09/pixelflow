@@ -14,6 +14,7 @@ import { animationKeyframes } from "../model/animations";
 import { INTERACTIONS_JS, projectHasInteractions } from "../model/interactions";
 import type { Project } from "../model/schema";
 import { exportProjectJson } from "./json";
+import { frameworkComponents } from "../codegen/components-markup";
 import { collectAssets, exportNextProject, projectSlug, type ExportOptions, type ExportResult, type FileMap } from "./next-project";
 
 const json = (v: unknown) => JSON.stringify(v, null, 2) + "\n";
@@ -246,7 +247,9 @@ router.afterEach((to) => {
 });
 `;
   files["src/style.css"] = tailwindEntryCss(project, { importTailwind: true, assetPrefix: "/assets/" });
-  for (const page of project.pages) files[vueFilePath(page)] = vuePage(project, page);
+  const vc = frameworkComponents(project, "vue");
+  for (const [path, code] of vc.files) files[path] = code;
+  for (const page of project.pages) files[vueFilePath(page)] = vuePage(project, page, vc);
   files["README.md"] = readme(project, "vue", NPM_START(5173), [
     "`src/pages/*.vue` : une page par route (templates Vue + classes Tailwind).",
     "`src/router.js` : routes, titres et descriptions des pages.",
@@ -305,7 +308,9 @@ export default defineConfig({
   if (interactive) files["src/lib/interactions.js"] = INTERACTIONS_JS;
   files["src/routes/+layout.svelte"] = `<script>\n  import "../app.css";\n${interactive ? `  import "$lib/interactions.js";\n` : ""}\n  let { children } = $props();\n</script>\n\n{@render children()}\n`;
   files["src/routes/+layout.js"] = `// Site statique : chaque page est pré-rendue en HTML.\nexport const prerender = true;\n`;
-  for (const page of project.pages) files[svelteFilePath(page)] = sveltePage(project, page);
+  const sc = frameworkComponents(project, "svelte");
+  for (const [path, code] of sc.files) files[path] = code;
+  for (const page of project.pages) files[svelteFilePath(page)] = sveltePage(project, page, sc);
   files["README.md"] = readme(project, "svelte", NPM_START(5173) + "\n\nLe build produit un site statique dans `build/`.", [
     "`src/routes/**/+page.svelte` : une page par route (balises `<svelte:head>` pour le SEO).",
     "`src/app.css` : Tailwind, tokens de design (`@theme`), polices et animations.",
@@ -362,7 +367,9 @@ const { title, description, image } = Astro.props;
   </body>
 </html>
 `;
-  for (const page of project.pages) files[astroFilePath(page)] = astroPage(project, page);
+  const ac = frameworkComponents(project, "astro");
+  for (const [path, code] of ac.files) files[path] = code;
+  for (const page of project.pages) files[astroFilePath(page)] = astroPage(project, page, ac);
   files["README.md"] = readme(project, "astro", NPM_START(4321) + "\n\nLe build produit un site statique dans `dist/`.", [
     "`src/pages/**/*.astro` : une page par route.",
     "`src/layouts/Layout.astro` : structure HTML commune et balises SEO.",

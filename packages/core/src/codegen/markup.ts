@@ -9,11 +9,33 @@ import { sanitizeUrl } from "../security/sanitize";
 import { ATTRS, COMMON_ATTRS, TEXT_OR_CHILDREN_TYPES, TEXT_TYPES, elementTag } from "./elements";
 import { ICON_SVGS } from "./icon-svgs.generated";
 
+export type MarkupDialect = "html" | "vue" | "svelte" | "astro";
+
 export interface MarkupOptions {
   /** Value of the `class` attribute of a node, or null for none. */
   classOf: (node: SFNode) => string | null;
   /** Rewrites asset URLs (relative paths in static HTML). */
   resolveAssetUrl?: (src: string) => string;
+  /** Template language of expressions (components). Default "html": static markup only. */
+  dialect?: MarkupDialect;
+  /** Inside a component: JS expression replacing a content prop (text, href…) of a node. */
+  propExpr?: (nodeId: string, prop: string) => string | undefined;
+  /** Inside a component: JS expression replacing a node's class list (variants). */
+  classExpr?: (node: SFNode) => string | undefined;
+  /** Node id → component name: rendered as `<Name … />`. */
+  componentRefs?: Map<string, string>;
+  /** Attributes (raw values) passed at a component reference. */
+  componentAttrs?: Map<string, [string, string][]>;
+}
+
+/** Attribute bound to a JS expression. */
+function bind(dialect: MarkupDialect, name: string, expr: string): string {
+  return dialect === "vue" ? `:${name}="${escapeAttr(expr)}"` : `${name}={${expr}}`;
+}
+
+/** Text interpolation of a JS expression. */
+function interpolate(dialect: MarkupDialect, expr: string): string {
+  return dialect === "vue" ? `{{ ${expr} }}` : `{${expr}}`;
 }
 
 const INDENT = "  ";
@@ -38,9 +60,17 @@ export function iconSvg(name: string, cls: string | null): string {
 
 function attrs(node: SFNode, opts: MarkupOptions): string[] {
   const out: string[] = [];
+  const dialect = opts.dialect ?? "html";
+  const classExpr = opts.classExpr?.(node);
   const cls = opts.classOf(node);
-  if (cls) out.push(`class="${escapeAttr(cls)}"`);
+  if (classExpr) out.push(bind(dialect, "class", classExpr));
+  else if (cls) out.push(`class="${escapeAttr(cls)}"`);
   for (const spec of [...COMMON_ATTRS, ...(ATTRS[node.type] ?? [])]) {
+    const expr = spec.kind !== "boolean" ? opts.propExpr?.(node.id, spec.prop) : undefined;
+    if (expr) {
+      out.push(bind(dialect, HTML_ATTR[spec.attr] ?? spec.attr, expr));
+      continue;
+    }
     const value = node.props[spec.prop];
     if (value === undefined || value === "") continue;
     const name = HTML_ATTR[spec.attr] ?? spec.attr;
@@ -68,6 +98,11 @@ export function renderMarkup(nodes: Record<string, SFNode>, id: string, depth: n
   const node = nodes[id];
   if (!node) return "";
   const pad = INDENT.repeat(depth);
+  const ref = opts.componentRefs?.get(id);
+  if (ref) {
+    const a = (opts.componentAttrs?.get(id) ?? []).map(([k, v]) => `${k}="${escapeAttr(v)}"`);
+    return `${pad}<${[ref, ...a].join(" ")} />`;
+  }
   if (node.type === "icon") return `${pad}${iconSvg(node.props.icon ?? "Star", opts.classOf(node))}`;
 
   const tag = elementTag(node);
@@ -78,7 +113,8 @@ export function renderMarkup(nodes: Record<string, SFNode>, id: string, depth: n
   const text =
     TEXT_TYPES.has(node.type) || (TEXT_OR_CHILDREN_TYPES.has(node.type) && node.props.text !== undefined) ? node.props.text ?? "" : null;
   if (text !== null) {
-    const body = escapeText(text);
+    const textExpr = opts.propExpr?.(node.id, "text");
+    const body = textExpr ? interpolate(opts.dialect ?? "html", textExpr) : escapeText(text);
     const inline = `${pad}${open}>${body}</${tag}>`;
     if (inline.length <= 110 || !body) return inline;
     return `${pad}${open}>\n${pad}${INDENT}${body}\n${pad}</${tag}>`;
@@ -87,7 +123,7 @@ export function renderMarkup(nodes: Record<string, SFNode>, id: string, depth: n
   const children = node.children.map((c) => {
     const child = nodes[c];
     const rendered = renderMarkup(nodes, c, depth + 1, opts);
-    return child?.name && rendered ? `${pad}${INDENT}${comment(child.name)}\n${rendered}` : rendered;
+    return child?.name && rendered && !opts.componentRefs?.has(c) ? `${pad}${INDENT}${comment(child.name)}\n${rendered}` : rendered;
   }).filter(Boolean);
   return `${pad}${open}>\n${children.join("\n")}\n${pad}</${tag}>`;
 }

@@ -273,6 +273,8 @@ c'est le seul format ré-analysé vers le modèle. Les autres sont des projectio
 
 - `codegen/markup.ts` : rendu HTML (attributs HTML, balises fermées, `{`/`}` échappés pour Vue, Svelte et Astro),
   icônes lucide en SVG en ligne (`icon-svgs.generated.ts`, généré par `node scripts/gen-icons.mjs`).
+- `codegen/components-markup.ts` : pour Vue, Svelte et Astro, composants liés ⟶ fichiers avec props de contenu et prop
+  `variant` (classes par variante dans le script), sections nommées ⟶ composants ; les pages les importent.
 - `codegen/css.ts` : styles du modèle ⟶ CSS pur, avec la même sémantique que les classes Tailwind
   (tokens en variables CSS, `:hover`, `@media (width < N px)` desktop-first, animations, interligne conservé).
 - Chaque export a été construit (`npm install && npm run build`) et comparé visuellement au rendu React + Tailwind.

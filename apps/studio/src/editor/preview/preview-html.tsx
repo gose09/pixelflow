@@ -46,7 +46,7 @@ export function buildPreviewHtml(project: Project, page: Page, origin: string): 
     ...Object.entries(project.tokens.fonts).map(([k, v]) => `--font-${k}: ${v};`),
   ].join(" ");
   const fonts = project.assets.filter((a) => a.kind === "font")
-    .map((a) => `@font-face { font-family: ${JSON.stringify(a.name)}; src: url("${origin}/api/projects/${project.id}/assets/${a.fileName}"); }`).join("\n");
+    .map((a) => `@font-face { font-family: ${JSON.stringify(a.name)}; src: url("${origin}${assetUrl(project.id, `/assets/${a.fileName}`)}"); }`).join("\n");
   // The iframe has an opaque origin (sandbox without allow-same-origin): the only script is the
   // locally served Tailwind compiler; internal links are intercepted and reported to the editor.
   return `<!doctype html><html lang="${project.settings.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

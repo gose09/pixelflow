@@ -11,6 +11,7 @@ import { DragLayer } from "./canvas/DragLayer";
 import { CodePanel } from "./code/CodePanel";
 import { ExportDialog } from "./dialogs/ExportDialog";
 import { SettingsDialog } from "./dialogs/SettingsDialog";
+import { AccountMenu } from "@/components/auth/AccountMenu";
 import { VersionsDialog } from "./dialogs/VersionsDialog";
 import { useAutosave } from "./hooks/useAutosave";
 import { useShortcuts } from "./hooks/useShortcuts";
@@ -24,7 +25,7 @@ import { LayersPanel } from "./left/LayersPanel";
 import { PagesPanel } from "./left/PagesPanel";
 import { PreviewFrame } from "./preview/PreviewFrame";
 import { PropertiesPanel } from "./properties/PropertiesPanel";
-import { useEditor, type LeftTab, type RightTab } from "./store";
+import { setAssetToken, useEditor, type LeftTab, type RightTab } from "./store";
 import { TopBar } from "./TopBar";
 
 export function EditorApp({ projectId }: { projectId: string }) {
@@ -44,6 +45,8 @@ export function EditorApp({ projectId }: { projectId: string }) {
       if (!res.ok) return setError(data.error ?? "Impossible de charger le projet");
       try {
         useEditor.getState().load(loadProject(data));
+        // The sandboxed preview cannot send the session cookie: assets carry a signed token.
+        void fetch(`/api/auth/asset-token?projectId=${encodeURIComponent(projectId)}`).then((r) => (r.ok ? r.json() : null)).then((d) => setAssetToken(d?.token ?? null));
       } catch (e) {
         setError(e instanceof Error ? e.message : "Projet invalide");
       }
@@ -125,6 +128,7 @@ function Rail({ onSettings }: { onSettings: () => void }) {
         </button>
       ))}
       <div className="mt-auto flex flex-col items-center gap-1">
+        <AccountMenu dark />
         <button type="button" onClick={onSettings} title="Réglages du projet" aria-label="Réglages du projet"
           className="flex size-10 items-center justify-center rounded-lg text-white/55 hover:bg-navy-2 hover:text-white">
           <Settings className="size-[18px]" strokeWidth={1.8} />

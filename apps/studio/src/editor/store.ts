@@ -320,8 +320,14 @@ export function topLevelSelection(page: Page, selection: string[]): string[] {
   return selection.filter((id) => !selection.some((other) => other !== id && collectSubtree(page.nodes, other).includes(id)));
 }
 
+let assetToken: string | null = null;
+/** Signed token appended to asset URLs when accounts are on (see /api/auth/asset-token). */
+export function setAssetToken(token: string | null) {
+  assetToken = token;
+}
+
 export function assetUrl(projectId: string, src: string | undefined): string | undefined {
   if (!src) return src;
-  if (src.startsWith("/assets/")) return `/api/projects/${projectId}/assets/${src.slice(8)}`;
+  if (src.startsWith("/assets/")) return `/api/projects/${projectId}/assets/${src.slice(8)}${assetToken ? `?k=${encodeURIComponent(assetToken)}` : ""}`;
   return src;
 }

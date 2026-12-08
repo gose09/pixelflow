@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { AI_MODEL, KEY_RE, deleteApiKey, maskKey, readApiKey, saveApiKey } from "@/lib/server/ai-config";
-import { handle, json, readJsonBody } from "@/lib/server/http";
+import { handle, json, readJsonBody, requireAdmin } from "@/lib/server/http";
 
 /** Command that registers this install's MCP server in Claude Code (subscription users). */
 function mcpCommand(): string {
@@ -24,6 +24,7 @@ const zBody = z.object({ apiKey: z.string().trim().regex(KEY_RE, "Format de clé
 
 export async function POST(req: Request) {
   return handle(async () => {
+    await requireAdmin(req);
     const { apiKey } = zBody.parse(await readJsonBody(req));
     // Check the key against the API before storing it.
     try {
@@ -39,8 +40,9 @@ export async function POST(req: Request) {
   });
 }
 
-export async function DELETE() {
+export async function DELETE(req: Request) {
   return handle(async () => {
+    await requireAdmin(req);
     await deleteApiKey();
     const { key, source } = await readApiKey();
     return json({ configured: !!key, source, hint: key ? maskKey(key) : null, model: AI_MODEL });

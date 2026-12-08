@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { TextInput } from "@/components/ui/field";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { Logo } from "@/editor/TopBar";
+import { AccountMenu } from "@/components/auth/AccountMenu";
 
 interface Summary { id: string; name: string; updatedAt: string; pageCount: number }
 
@@ -56,7 +57,10 @@ export function Dashboard() {
       <header className="flex h-14 items-center gap-3 border-b border-line px-6">
         <Logo className="size-6" />
         <span className="text-sm font-semibold tracking-tight">StudioFlow</span>
-        <span className="rounded bg-panel-3 px-1.5 py-0.5 text-2xs text-muted">local · v0.1</span>
+        <span className="rounded bg-panel-3 px-1.5 py-0.5 text-2xs text-muted">v0.2</span>
+        <div className="ml-auto flex items-center gap-1">
+          <AccountMenu />
+        </div>
       </header>
       <div className="mx-auto max-w-5xl px-6 py-12">
         <h1 className="text-2xl font-semibold tracking-tight">Projets</h1>

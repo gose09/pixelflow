@@ -23,7 +23,7 @@ const page = (body: string) => `export default function HomePage() {\n  return (
 
 test("build a page, edit properties, see code, autosave and reload", async ({ page: p }) => {
   await newProject(p, "E2E Basics");
-  await p.getByTestId("tab-components").click();
+  await p.getByTestId("tab-add").click();
   await p.getByTestId("tpl-button").click();
   const button = p.locator("[data-sf-frame] button");
   await expect(button).toHaveText("Découvrir nos services");
@@ -51,7 +51,7 @@ test("build a page, edit properties, see code, autosave and reload", async ({ pa
 
 test("drag a component from the library onto the canvas", async ({ page: p }) => {
   await newProject(p, "E2E Drag");
-  await p.getByTestId("tab-components").click();
+  await p.getByTestId("tab-add").click();
   await p.getByTestId("tpl-hero-centered").click();
   await expect(p.locator("[data-sf-frame] h1")).toBeVisible();
 
@@ -97,7 +97,7 @@ test("code to design sync, syntax errors and preserved custom code", async ({ pa
 
 test("responsive overrides generate max-* variants", async ({ page: p }) => {
   await newProject(p, "E2E Responsive");
-  await p.getByTestId("tab-components").click();
+  await p.getByTestId("tab-add").click();
   await p.getByTestId("tpl-grid").click();
   await p.getByRole("radio", { name: "Mobile" }).click();
   const gap = p.getByTestId("properties").getByLabel("Écart");
@@ -111,8 +111,9 @@ test("responsive overrides generate max-* variants", async ({ page: p }) => {
 test("pages, SEO and export report", async ({ page: p }) => {
   await newProject(p, "E2E Pages");
   await p.getByTestId("tab-pages").click();
-  p.once("dialog", (d) => d.accept("À propos"));
   await p.getByTestId("add-page").click();
+  await p.getByTestId("new-page-name").fill("À propos");
+  await p.getByTestId("create-page").click();
   await expect(p.getByTestId("page-switcher")).toContainText("À propos");
   const desc = p.getByLabel("Description");
   await desc.fill("Notre équipe et notre histoire");
@@ -126,7 +127,7 @@ test("pages, SEO and export report", async ({ page: p }) => {
 
 test("preview runs in an isolated sandbox", async ({ page: p }) => {
   await newProject(p, "E2E Preview");
-  await p.getByTestId("tab-components").click();
+  await p.getByTestId("tab-add").click();
   await p.getByTestId("tpl-cta").click();
   await p.getByTestId("mode-preview").click();
   const frame = p.locator('iframe[title="Aperçu de la page"]');
@@ -139,7 +140,7 @@ test("preview runs in an isolated sandbox", async ({ page: p }) => {
 
 test("animations: library, custom timeline, triggers and real code", async ({ page: p }) => {
   await newProject(p, "E2E Animations");
-  await p.getByTestId("tab-components").click();
+  await p.getByTestId("tab-add").click();
   await p.getByTestId("tpl-heading").click();
   const h2 = p.locator("[data-sf-frame] h2");
   await expect(h2).toBeVisible();
@@ -200,4 +201,37 @@ test("interface is in French", async ({ page: p }) => {
   await expect(p.getByText("Aucun élément sélectionné")).toBeVisible();
   await expect(p.getByTestId("save-status")).toContainText(/Enregistr/);
   await expect(p.getByTestId("export")).toHaveText("Exporter");
+});
+
+test("new page from a preset, selection toolbar and right panel tabs", async ({ page: p }) => {
+  await newProject(p, "E2E Pages faciles");
+  await p.getByTestId("new-page").click();
+  await p.getByTestId("preset-pricing").click();
+  await p.getByTestId("create-page").click();
+  await expect(p.getByTestId("page-tabs").getByRole("tab", { name: "Tarifs" })).toHaveAttribute("aria-selected", "true");
+  await expect(p.locator("[data-sf-frame] h2", { hasText: "Questions fréquentes" })).toBeVisible();
+
+  // Floating toolbar: duplicate then delete the selected heading.
+  const h2 = p.locator("[data-sf-frame] h2", { hasText: "Questions fréquentes" });
+  await h2.click();
+  const bar = p.getByTestId("selection-toolbar");
+  await bar.getByRole("button", { name: "Dupliquer" }).click();
+  await expect(p.locator("[data-sf-frame] h2", { hasText: "Questions fréquentes" })).toHaveCount(2);
+  await bar.getByRole("button", { name: "Supprimer" }).click();
+  await expect(p.locator("[data-sf-frame] h2", { hasText: "Questions fréquentes" })).toHaveCount(1);
+
+  // Layers live in the right panel.
+  await p.getByTestId("tab-layers").click();
+  await expect(p.getByTestId("layers")).toBeVisible();
+});
+
+test("Claude assistant: connection screen without a key", async ({ page: p }) => {
+  await newProject(p, "E2E Claude");
+  await p.getByTestId("open-assistant").click();
+  const panel = p.getByTestId("assistant-panel");
+  await expect(panel.getByText("Connecte Claude à ton site")).toBeVisible();
+  await expect(panel.getByText(/claude mcp add studioflow/)).toBeVisible();
+  await panel.getByTestId("api-key").fill("pas-une-cle");
+  await panel.getByTestId("connect-claude").click();
+  await expect(panel.getByRole("alert")).toContainText("sk-ant-");
 });

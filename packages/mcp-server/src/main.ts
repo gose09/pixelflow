@@ -8,6 +8,7 @@ import { FileProjectRepository, defaultDataDir } from "@studioflow/storage";
 import { createServer } from "./server";
 
 const dataDir = defaultDataDir();
-const server = createServer(new FileProjectRepository(dataDir));
+const readOnly = process.env.STUDIOFLOW_MCP_READONLY === "1";
+const server = createServer(new FileProjectRepository(dataDir), { readOnly });
 await server.connect(new StdioServerTransport());
-console.error(`[studioflow-mcp] ready (read-only) — data: ${dataDir}`);
+console.error(`[studioflow-mcp] ready (${readOnly ? "read-only" : "read + edit"}) — data: ${dataDir}`);

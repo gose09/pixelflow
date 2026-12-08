@@ -15,7 +15,9 @@ uploadé malveillant, et du code de page arbitraire.
 | XSS via liens / images | `sanitizeUrl` : seuls `http(s)`, `mailto:`, `tel:`, `#`, chemins relatifs ; `target=_blank` ⇒ `rel="noopener noreferrer"` |
 | Code de page arbitraire | Jamais exécuté dans l'éditeur : il est parsé (Babel AST), jamais évalué. Le code hors périmètre est stocké comme texte |
 | Aperçu | iframe `sandbox="allow-scripts"` (origine opaque, sans accès aux cookies/API de l'éditeur), messages `postMessage` filtrés |
-| Serveur MCP | Lecture seule, aucun accès au système de fichiers hors du dépôt de projets, ids validés, aucune écriture disque |
+| Serveur MCP | Écritures uniquement via `ProjectRepository` et les outils validés par Zod, version créée avant chaque modification, contrôle de concurrence ; mode lecture seule `STUDIOFLOW_MCP_READONLY=1` |
+| Clé d'API Anthropic | Variable `ANTHROPIC_API_KEY` ou fichier `<données>/settings/anthropic.json` (mode 0600), validée avant enregistrement, jamais renvoyée au navigateur (seul un masque l'est), jamais incluse dans les exports |
+| Assistant Claude | Route `/api/ai/chat` soumise à l'anti-CSRF ; les sorties de Claude passent par les mêmes schémas, parseur et `sanitizeUrl` que l'éditeur, et sont appliquées comme des actions annulables |
 | En-têtes | `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: same-origin`, `X-Content-Type-Options: nosniff`, en-tête `X-Powered-By` retiré |
 
 ## Limites connues

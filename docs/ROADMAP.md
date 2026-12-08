@@ -4,7 +4,7 @@
 Éditeur visuel complet en local : canvas HTML/CSS réel, panneau de propriétés, calques,
 bibliothèque de composants, assets, pages + SEO, responsive desktop-first, animations façon Webflow (timelines à keyframes, déclencheurs, cascade), interface en français,
 code React/Tailwind en temps réel avec synchronisation bidirectionnelle, aperçu sandboxé,
-autosave + versions, export JSON et Next.js, serveur MCP en lecture seule, tests
+autosave + versions, export JSON et Next.js, assistant Claude intégré, serveur MCP (lecture + édition), tests
 unitaires/intégration/E2E. Détails : [README](../README.md).
 
 ## Non implémenté en V1 (volontairement)
@@ -13,7 +13,6 @@ unitaires/intégration/E2E. Détails : [README](../README.md).
 | --- | --- | --- |
 | PostgreSQL + ORM (Drizzle) | ❌ | Stockage fichiers via l'interface `ProjectRepository` ; un adaptateur Drizzle/Postgres s'y branche sans toucher à l'éditeur |
 | Authentification / comptes / permissions | ❌ | Application locale mono-utilisateur, protégée par loopback + anti-CSRF (voir SECURITY.md) |
-| IA intégrée (génération, refactorisation) | ❌ | L'éditeur n'en dépend pas. Points d'extension prévus : opérations du modèle (`core/model/operations.ts`) comme API d'actions, et MCP |
 | shadcn/ui dans l'UI de l'éditeur | ⚠️ partiel | Composants d'UI maison sur Radix (les mêmes primitives que shadcn/ui), pour un style sur mesure |
 | dnd-kit | ⚠️ évalué, non retenu | Contrôleur pointer maison : DnD unifié entre bibliothèque, calques et canvas zoomé/transformé (voir ARCHITECTURE.md) |
 | Monaco | ⚠️ remplacé | CodeMirror 6 (plus léger, lint intégré) |

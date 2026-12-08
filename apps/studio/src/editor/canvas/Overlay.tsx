@@ -5,11 +5,16 @@
  * Rects are re-measured every animation frame (cheap: only a few elements).
  */
 import { findParentId, setStyle, type Page } from "@studioflow/core";
+import { ArrowUpLeft, Copy, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Tip } from "@/components/ui/button";
+import { deleteSelection, duplicateSelection, selectParent } from "../actions";
+import { TYPE_LABELS } from "../left/LayersPanel";
 import { currentPage, styleTargetOf, useEditor } from "../store";
 
 interface Box { x: number; y: number; w: number; h: number }
 interface Measured {
+  dragging?: boolean;
   hover: (Box & { label: string }) | null;
   selected: (Box & { id: string; label: string; pad: [number, number, number, number] })[];
 }
@@ -26,7 +31,9 @@ function elFor(id: string): HTMLElement | null {
 function labelOf(page: Page, id: string): string {
   const n = page.nodes[id];
   if (!n) return "";
-  return n.name ?? (n.type === "container" ? n.tag ?? "div" : n.type === "heading" ? n.tag ?? "heading" : n.type);
+  const tag = (n.tag ?? (n.type === "heading" ? "h2" : n.type === "container" ? "div" : "")).toUpperCase();
+  const name = n.name ?? TYPE_LABELS[n.type] ?? n.type;
+  return tag ? `${tag} · ${name}` : name;
 }
 
 export function Overlay({ container }: { container: React.RefObject<HTMLDivElement | null> }) {
@@ -44,7 +51,7 @@ export function Overlay({ container }: { container: React.RefObject<HTMLDivEleme
       if (!page || !host || s.mode === "preview" || s.mode === "code") return;
       const origin = host.getBoundingClientRect();
       const rel = (r: DOMRect): Box => ({ x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height });
-      const next: Measured = { hover: null, selected: [] };
+      const next: Measured = { hover: null, selected: [], dragging: !!s.drag };
       if (s.hoverId && !s.selection.includes(s.hoverId) && !s.drag) {
         const el = elFor(s.hoverId);
         if (el) next.hover = { ...rel(el.getBoundingClientRect()), label: labelOf(page, s.hoverId) };
@@ -150,22 +157,25 @@ export function Overlay({ container }: { container: React.RefObject<HTMLDivEleme
               <div className="absolute inset-y-0 left-0 bg-ok/15" style={{ width: b.pad[3] }} />
             </>
           )}
-          <span className="absolute -top-[18px] left-[-1.5px] flex h-4 items-center whitespace-nowrap rounded-t-sm bg-select px-1 text-[10px] font-medium text-white">
+          <span className="absolute -top-[21px] left-[-1.5px] flex h-[19px] items-center whitespace-nowrap rounded-t-[5px] bg-badge px-1.5 text-[10px] font-semibold text-[#3b2f00]">
             {b.label}
           </span>
-          {single && (
-            <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-sm bg-select px-1 text-[10px] font-medium tabular-nums text-white">
+          {single && !m.dragging && (
+            <span className="absolute -right-[1.5px] -top-[21px] flex h-[19px] items-center whitespace-nowrap rounded-t-[5px] bg-select px-1.5 text-[10px] font-medium tabular-nums text-white">
               {Math.round(b.w / zoom)} × {Math.round(b.h / zoom)}
             </span>
           )}
         </div>
       ))}
+      {single && !m.dragging && node && (
+        <SelectionToolbar box={single} host={container} isRoot={!!isRoot} locked={!!node.editor.locked} />
+      )}
       {single && !isRoot && node && !node.editor.locked &&
         handles.map((h) => (
           <div
             key={h}
             onPointerDown={(e) => startResize(e, h)}
-            className="pointer-events-auto absolute size-2 rounded-[2px] border border-select bg-white"
+            className="pointer-events-auto absolute size-2 rounded-full border-[1.5px] border-select bg-white shadow-sm"
             style={{
               left: single.x + (h.includes("w") ? 0 : h.includes("e") ? single.w : single.w / 2) - 4,
               top: single.y + (h.includes("n") ? 0 : h.includes("s") ? single.h : single.h / 2) - 4,
@@ -180,6 +190,33 @@ export function Overlay({ container }: { container: React.RefObject<HTMLDivEleme
           {guides.size.text}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Floating actions under the selection: add, duplicate, ask Claude, delete. */
+function SelectionToolbar({ box, host, isRoot, locked }: { box: Box; host: React.RefObject<HTMLDivElement | null>; isRoot: boolean; locked: boolean }) {
+  const H = 34;
+  const hostH = host.current?.clientHeight ?? 0;
+  const hostW = host.current?.clientWidth ?? 0;
+  const below = box.y + box.h + 10;
+  const top = below + H > hostH - 4 ? Math.max(4, box.y - H - 28) : below;
+  const left = Math.min(Math.max(4, box.x + box.w / 2 - 82), Math.max(4, hostW - 168));
+  const btn = "flex size-7 items-center justify-center rounded-md text-fg-2 hover:bg-panel-3 hover:text-fg";
+  const s = useEditor.getState;
+  return (
+    <div
+      data-testid="selection-toolbar"
+      className="sf-pop pointer-events-auto absolute flex items-center gap-0.5 rounded-lg border border-line bg-panel p-0.5 shadow-lg"
+      style={{ left, top }}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <Tip label="Ajouter un bloc après"><button type="button" aria-label="Ajouter un bloc" className={btn} onClick={() => s().set("leftTab", "add")}><Plus className="size-4" /></button></Tip>
+      {!isRoot && <Tip label="Dupliquer" shortcut="⌘D"><button type="button" aria-label="Dupliquer" className={btn} disabled={locked} onClick={() => duplicateSelection()}><Copy className="size-3.5" /></button></Tip>}
+      {!isRoot && <Tip label="Sélectionner le parent" shortcut="Échap"><button type="button" aria-label="Sélectionner le parent" className={btn} onClick={() => selectParent()}><ArrowUpLeft className="size-3.5" /></button></Tip>}
+      <Tip label="Demander à Claude"><button type="button" aria-label="Demander à Claude" className={`${btn} text-accent`} onClick={() => s().set("leftTab", "assistant")}><Sparkles className="size-3.5" /></button></Tip>
+      {!isRoot && <span className="mx-0.5 h-4 w-px bg-line" />}
+      {!isRoot && <Tip label="Supprimer" shortcut="⌫"><button type="button" aria-label="Supprimer" className={`${btn} hover:text-danger`} disabled={locked} onClick={() => deleteSelection()}><Trash2 className="size-3.5" /></button></Tip>}
     </div>
   );
 }

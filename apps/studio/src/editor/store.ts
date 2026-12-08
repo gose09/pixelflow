@@ -12,7 +12,8 @@ import { create } from "zustand";
 setAutoFreeze(false);
 
 export type EditorMode = "design" | "code" | "split" | "preview";
-export type LeftTab = "layers" | "components" | "assets" | "pages" | "animations";
+export type LeftTab = "add" | "pages" | "assets" | "animations" | "assistant";
+export type RightTab = "design" | "interactions" | "layers";
 export type SaveStatus = "saved" | "dirty" | "saving" | "error" | "conflict";
 
 export interface CodeDraft {
@@ -52,6 +53,9 @@ export interface EditorState {
   zoom: number;
   mode: EditorMode;
   leftTab: LeftTab;
+  rightTab: RightTab;
+  /** "Nouvelle page" dialog. */
+  newPageOpen: boolean;
   /** Animation timeline open in the Animations panel. */
   animationEditId: string | null;
   styleState: "default" | "hover";
@@ -71,7 +75,9 @@ export interface EditorState {
   toast: { id: number; message: string; tone: "info" | "error" | "ok" } | null;
 
   load(project: Project): void;
-  commit(label: string, recipe: (project: Project, page: Page) => void, opts?: { coalesce?: string }): boolean;
+  commit(label: string, recipe: (project: Project, page: Page) => void, opts?: { coalesce?: string; coalesceMs?: number }): boolean;
+  /** Adopt a newer version saved by another process (e.g. Claude Code via MCP); undoable. */
+  adoptExternal(project: Project): void;
   replaceProject(project: Project): void;
   undo(): void;
   redo(): void;
@@ -99,7 +105,9 @@ export const useEditor = create<EditorState>()((set, get) => ({
   viewportWidth: DESKTOP_PREVIEW_WIDTH,
   zoom: 1,
   mode: "design",
-  leftTab: "layers",
+  leftTab: "add",
+  rightTab: "design",
+  newPageOpen: false,
   animationEditId: null,
   styleState: "default",
   showGrid: false,
@@ -140,7 +148,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
     }
     if (next === project) return false;
     const now = Date.now();
-    const coalesce = opts?.coalesce && lastCoalesce?.key === opts.coalesce && now - lastCoalesce.at < COALESCE_MS;
+    const coalesce = opts?.coalesce && lastCoalesce?.key === opts.coalesce && now - lastCoalesce.at < (opts.coalesceMs ?? COALESCE_MS);
     const past = coalesce ? get().past : [...get().past, { project, pageId, selection }].slice(-HISTORY_LIMIT);
     const page = next.pages.find((p) => p.id === pageId);
     const nextPageId = page ? pageId : next.pages[0]!.id;
@@ -156,6 +164,21 @@ export const useEditor = create<EditorState>()((set, get) => ({
     });
     void label;
     return true;
+  },
+
+  adoptExternal(project) {
+    const cur = get();
+    if (!cur.project) return;
+    set({
+      past: [...cur.past, { project: cur.project, pageId: cur.pageId, selection: cur.selection }].slice(-HISTORY_LIMIT),
+      future: [],
+      project,
+      serverUpdatedAt: project.updatedAt,
+      pageId: project.pages.find((p) => p.id === cur.pageId)?.id ?? project.pages[0]!.id,
+      selection: cur.selection.filter((id) => project.pages.some((p) => p.nodes[id])),
+      code: null,
+      save: { status: "saved", savedAt: project.updatedAt },
+    });
   },
 
   replaceProject(project) {

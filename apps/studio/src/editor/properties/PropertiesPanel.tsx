@@ -4,8 +4,8 @@ import {
   renameNode, setAnimation, setProp, setStyle, setTag, staggerChildren, type Animation, type SFNode,
 } from "@studioflow/core";
 import {
-  AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowRight, Columns3, Eye, Image as ImageIcon, MousePointer2,
-  ListOrdered, Play, Rows3, SlidersHorizontal, Square, X,
+  ALargeSmall, AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowRight, BetweenHorizontalStart, ChevronRight, Columns3, Eye,
+  ListOrdered, Minus, MousePointer2, Play, Plus, Radius, Ratio, Rows3, SlidersHorizontal, Space, Sparkles, Square, Type, X, Zap,
 } from "lucide-react";
 import { playNode, playPage } from "../animation/play";
 import { TYPE_LABELS } from "../left/LayersPanel";
@@ -14,106 +14,193 @@ import { Button } from "@/components/ui/button";
 import { CommitInput, Row, Segmented, Select, TextInput } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { currentPage, styleTargetOf, themeOf, useEditor } from "../store";
-import { BoxModel, ColorField, PanelDatalists, Section, StyleInput, StyleSegmented, StyleSelect } from "./controls";
+import { BoxModel, ColorField, PanelDatalists, Section, StyleBox, StyleInput, StyleSegmented, StyleSelect, setStyles } from "./controls";
 import { useStyleField } from "./useStyle";
 
 const TEXTUAL = new Set<SFNode["type"]>(["heading", "text", "button", "link", "label", "container", "form", "input", "textarea"]);
 
-export function PropertiesPanel() {
+export function PropertiesPanel({ section = "design" }: { section?: "design" | "interactions" }) {
   const page = useEditor((s) => currentPage(s));
   const selection = useEditor((s) => s.selection);
   const nodes = selection.map((id) => page?.nodes[id]).filter((n): n is SFNode => !!n);
   const node = nodes[0];
 
-  if (!page || !node) return <EmptyState />;
+  if (!page || !node) return <EmptyState section={section} />;
   const disabled = !!page.codeOverride;
-  const display = node.style.display;
+  const positioned = nodes.some((n) => n.style.position && n.style.position !== "static");
 
   return (
-    <div className={cn("flex h-full flex-col", disabled && "pointer-events-none opacity-50")} data-testid="properties">
+    <div className={cn("flex min-h-0 flex-1 flex-col", disabled && "pointer-events-none opacity-50")} data-testid="properties">
       <PanelDatalists />
       <Header nodes={nodes} />
       <div className="flex-1 overflow-y-auto overflow-x-hidden">
-        {nodes.length === 1 && <ContentSection node={node} />}
-        <Section title="Disposition">
-          <StyleSegmented k="display" label="Affichage" options={[
-            { value: "block", label: <Square className="size-3" />, title: "Bloc" },
-            { value: "flex", label: <Rows3 className="size-3 rotate-90" />, title: "Flex" },
-            { value: "grid", label: <Columns3 className="size-3" />, title: "Grid" },
-            { value: "inline-block", label: "IB", title: "Bloc en ligne" },
-            { value: "none", label: <Eye className="size-3 opacity-40" />, title: "Masqué (display: none)" },
-          ]} />
-          <FlexGridControls display={display} />
-          <StyleSelect k="position" label="Position" options={[["static", "Normale"], ["relative", "Relative"], ["absolute", "Absolue"], ["fixed", "Fixe"], ["sticky", "Collante"]].map(([value, label]) => ({ value: value!, label: label! }))} />
-          <PositionInsets />
-          <div className="grid grid-cols-2 gap-1.5">
-            <StyleInput k="zIndex" label="Z-index" />
-            <StyleInput k="order" label="Ordre" />
-          </div>
-          <StyleSelect k="overflow" label="Débord." options={[["visible", "Visible"], ["hidden", "Masqué"], ["auto", "Auto"], ["scroll", "Défilement"], ["clip", "Rogné"]].map(([value, label]) => ({ value: value!, label: label! }))} />
-          <StyleSelect k="flex" label="Flex enfant" options={[{ value: "1", label: "Remplir (flex-1)" }, { value: "auto", label: "Auto" }, { value: "none", label: "Fixe" }, { value: "initial", label: "Initial" }]} />
-          <StyleInput k="gridColumn" label="Span col." />
-        </Section>
-        <Section title="Dimensions">
-          <div className="grid grid-cols-2 gap-x-2 gap-y-1.5">
-            <StyleInput k="width" label="L" list="sf-size" />
-            <StyleInput k="height" label="H" list="sf-size" />
-            <StyleInput k="minWidth" label="L min" list="sf-size" />
-            <StyleInput k="minHeight" label="H min" list="sf-size" />
-            <StyleInput k="maxWidth" label="L max" list="sf-size" />
-            <StyleInput k="maxHeight" label="H max" list="sf-size" />
-          </div>
-          {(node.type === "image" || node.type === "video") && (
-            <>
-              <StyleSelect k="objectFit" label="Cadrage" options={[["cover", "Couvrir"], ["contain", "Contenir"], ["fill", "Étirer"], ["none", "Taille réelle"], ["scale-down", "Réduire"]].map(([value, label]) => ({ value: value!, label: label! }))} />
-            </>
-          )}
-          <StyleInput k="aspectRatio" label="Ratio" />
-        </Section>
-        <Section title="Espacement">
-          <BoxModel />
-        </Section>
-        {TEXTUAL.has(node.type) && <TypographySection />}
-        <Section title="Remplissage">
-          <ColorField k="backgroundColor" label="Fond" />
-          <StyleSelect k="gradientDirection" label="Dégradé" options={[
-            ["to-r", "→ Droite"], ["to-l", "← Gauche"], ["to-b", "↓ Bas"], ["to-t", "↑ Haut"], ["to-br", "↘ Bas droite"], ["to-bl", "↙ Bas gauche"], ["to-tr", "↗ Haut droite"], ["to-tl", "↖ Haut gauche"],
-          ].map(([value, label]) => ({ value: value!, label: label! }))} />
-          {nodes.some((n) => n.style.gradientDirection) && (
-            <>
-              <ColorField k="gradientFrom" label="De" />
-              <ColorField k="gradientTo" label="À" />
-            </>
-          )}
-          <StyleInput k="opacity" label="Opacité %" />
-        </Section>
-        <Section title="Bordure">
-          <div className="grid grid-cols-2 gap-x-2 gap-y-1.5">
-            <StyleInput k="borderWidth" label="Épaisseur" />
-            <StyleInput k="borderRadius" label="Arrondi" list="sf-radius" />
-            <StyleInput k="borderTopWidth" label="Haut" />
-            <StyleInput k="borderBottomWidth" label="Bas" />
-          </div>
-          <StyleSelect k="borderStyle" label="Style" options={[["solid", "Pleine"], ["dashed", "Tirets"], ["dotted", "Pointillés"], ["double", "Double"], ["none", "Aucune"]].map(([value, label]) => ({ value: value!, label: label! }))} />
-          <ColorField k="borderColor" label="Couleur" />
-          <StyleInput k="boxShadow" label="Ombre" list="sf-shadow" />
-        </Section>
-        <Section title="Effets & transitions" defaultOpen={false}>
-          <div className="grid grid-cols-2 gap-x-2 gap-y-1.5">
-            <StyleInput k="scale" label="Échelle %" />
-            <StyleInput k="translateY" label="Décal. Y" />
-          </div>
-          <StyleSelect k="transition" label="Transition" options={[["default", "Standard"], ["all", "Tout"], ["colors", "Couleurs"], ["opacity", "Opacité"], ["shadow", "Ombre"], ["transform", "Transformations"], ["none", "Aucune"]].map(([value, label]) => ({ value: value!, label: label! }))} />
-          <div className="grid grid-cols-2 gap-x-2 gap-y-1.5">
-            <StyleInput k="duration" label="Durée ms" />
-            <StyleSelect k="ease" label="Courbe" options={[["linear", "Linéaire"], ["in", "Accélération"], ["out", "Décélération"], ["in-out", "Accél. + décél."]].map(([value, label]) => ({ value: value!, label: label! }))} />
-          </div>
-          <StyleSelect k="cursor" label="Curseur" options={[["pointer", "Main"], ["default", "Flèche"], ["text", "Texte"], ["move", "Déplacer"], ["grab", "Saisir"], ["not-allowed", "Interdit"]].map(([value, label]) => ({ value: value!, label: label! }))} />
-        </Section>
-        {nodes.length === 1 && <AnimationSection node={node} />}
-        {nodes.length === 1 && <ClassesSection node={node} />}
+        {section === "design" ? (
+          <>
+            {nodes.length === 1 && <ContentSection node={node} />}
+            <Section title="Taille">
+              <div className="grid grid-cols-2 gap-2">
+                <StyleBox k="width" label="L" title="Largeur" list="sf-size" />
+                <StyleBox k="height" label="H" title="Hauteur" list="sf-size" />
+                <StyleBox k="borderRadius" label={<Radius className="size-3" />} title="Arrondi" list="sf-radius" />
+                <StyleBox k="aspectRatio" label={<Ratio className="size-3" />} title="Ratio (ex. 16/9)" />
+              </div>
+              <details className="group">
+                <summary className="flex cursor-pointer list-none items-center gap-1 text-2xs text-muted hover:text-fg">
+                  <ChevronRight className="size-3 transition-transform group-open:rotate-90" /> Minimum et maximum
+                </summary>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <StyleBox k="minWidth" label="L↓" title="Largeur minimale" list="sf-size" />
+                  <StyleBox k="maxWidth" label="L↑" title="Largeur maximale" list="sf-size" />
+                  <StyleBox k="minHeight" label="H↓" title="Hauteur minimale" list="sf-size" />
+                  <StyleBox k="maxHeight" label="H↑" title="Hauteur maximale" list="sf-size" />
+                </div>
+              </details>
+              {(node.type === "image" || node.type === "video") && (
+                <StyleSelect k="objectFit" label="Cadrage" options={[["cover", "Couvrir"], ["contain", "Contenir"], ["fill", "Étirer"], ["none", "Taille réelle"], ["scale-down", "Réduire"]].map(([value, label]) => ({ value: value!, label: label! }))} />
+              )}
+            </Section>
+            <AutoLayoutSection />
+            <Section title="Espacement">
+              <BoxModel />
+            </Section>
+            {TEXTUAL.has(node.type) && <TypographySection />}
+            <Section title="Remplissage">
+              <ColorField k="backgroundColor" label="Fond" />
+              <StyleSelect k="gradientDirection" label="Dégradé" options={[
+                ["to-r", "→ Droite"], ["to-l", "← Gauche"], ["to-b", "↓ Bas"], ["to-t", "↑ Haut"], ["to-br", "↘ Bas droite"], ["to-bl", "↙ Bas gauche"], ["to-tr", "↗ Haut droite"], ["to-tl", "↖ Haut gauche"],
+              ].map(([value, label]) => ({ value: value!, label: label! }))} />
+              {nodes.some((n) => n.style.gradientDirection) && (
+                <>
+                  <ColorField k="gradientFrom" label="De" />
+                  <ColorField k="gradientTo" label="À" />
+                </>
+              )}
+              <StyleInput k="opacity" label="Opacité %" />
+            </Section>
+            <Section title="Bordure et ombre" defaultOpen={nodes.some((n) => !!(n.style.borderWidth || n.style.boxShadow))}>
+              <div className="grid grid-cols-2 gap-2">
+                <StyleBox k="borderWidth" label="É" title="Épaisseur de la bordure" wide />
+                <StyleBox k="borderTopWidth" label="↑" title="Bordure haute" />
+                <StyleBox k="borderBottomWidth" label="↓" title="Bordure basse" />
+              </div>
+              <StyleSelect k="borderStyle" label="Style" options={[["solid", "Pleine"], ["dashed", "Tirets"], ["dotted", "Pointillés"], ["double", "Double"], ["none", "Aucune"]].map(([value, label]) => ({ value: value!, label: label! }))} />
+              <ColorField k="borderColor" label="Couleur" />
+              <StyleInput k="boxShadow" label="Ombre" list="sf-shadow" />
+            </Section>
+            <Section title="Position" defaultOpen={positioned}>
+              <StyleSelect k="position" label="Position" options={[["static", "Normale"], ["relative", "Relative"], ["absolute", "Absolue"], ["fixed", "Fixe"], ["sticky", "Collante"]].map(([value, label]) => ({ value: value!, label: label! }))} />
+              <PositionInsets />
+              <div className="grid grid-cols-2 gap-2">
+                <StyleBox k="zIndex" label="Z" title="Z-index (superposition)" />
+                <StyleBox k="order" label="#" title="Ordre d'affichage" />
+              </div>
+              <StyleSelect k="overflow" label="Débord." options={[["visible", "Visible"], ["hidden", "Masqué"], ["auto", "Auto"], ["scroll", "Défilement"], ["clip", "Rogné"]].map(([value, label]) => ({ value: value!, label: label! }))} />
+              <StyleSelect k="flex" label="Flex enfant" options={[{ value: "1", label: "Remplir (flex-1)" }, { value: "auto", label: "Auto" }, { value: "none", label: "Fixe" }, { value: "initial", label: "Initial" }]} />
+              <StyleInput k="gridColumn" label="Span col." />
+            </Section>
+            {nodes.length === 1 && <ClassesSection node={node} />}
+          </>
+        ) : (
+          <>
+            {nodes.length === 1 ? <AnimationSection node={node} /> : <p className="p-4 text-2xs text-muted">Sélectionnez un seul élément pour régler son animation.</p>}
+            <Section title="Survol et transitions">
+              <p className="text-2xs leading-relaxed text-muted">
+                Pour changer l'apparence au survol, passez en état <b className="text-fg-2">Survol</b> en haut du panneau puis modifiez les styles dans l'onglet Design.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <StyleBox k="scale" label="%" title="Échelle (%)" />
+                <StyleBox k="translateY" label="Y" title="Décalage vertical" />
+              </div>
+              <StyleSelect k="transition" label="Transition" options={[["default", "Standard"], ["all", "Tout"], ["colors", "Couleurs"], ["opacity", "Opacité"], ["shadow", "Ombre"], ["transform", "Transformations"], ["none", "Aucune"]].map(([value, label]) => ({ value: value!, label: label! }))} />
+              <div className="grid grid-cols-2 gap-2">
+                <StyleBox k="duration" label="ms" title="Durée de la transition (ms)" />
+                <StyleSelect k="ease" label="Courbe" options={[["linear", "Linéaire"], ["in", "Accélération"], ["out", "Décélération"], ["in-out", "Accél. + décél."]].map(([value, label]) => ({ value: value!, label: label! }))} />
+              </div>
+              <StyleSelect k="cursor" label="Curseur" options={[["pointer", "Main"], ["default", "Flèche"], ["text", "Texte"], ["move", "Déplacer"], ["grab", "Saisir"], ["not-allowed", "Interdit"]].map(([value, label]) => ({ value: value!, label: label! }))} />
+            </Section>
+            <div className="p-4">
+              <Button variant="outline" className="w-full" onClick={() => useEditor.getState().set("leftTab", "animations")}>
+                <Zap className="size-3.5" /> Bibliothèque et timelines d'animation
+              </Button>
+            </div>
+          </>
+        )}
       </div>
     </div>
+  );
+}
+
+/** Figma-like "auto layout": flex/grid with direction, a 3×3 alignment pad and gap. */
+function AutoLayoutSection() {
+  const d = useStyleField("display");
+  const dir = useStyleField("flexDirection");
+  const justify = useStyleField("justifyContent");
+  const align = useStyleField("alignItems");
+  const effective = d.value ?? d.inherited;
+  const flex = effective === "flex" || effective === "inline-flex";
+  const column = (dir.value ?? dir.inherited ?? "row").startsWith("column");
+  const add = () => setStyles("Mise en page auto", { display: "flex", flexDirection: "column", gap: "16px" });
+  const remove = () => setStyles("Retirer la mise en page auto", { display: undefined, flexDirection: undefined, gap: undefined, justifyContent: undefined, alignItems: undefined, flexWrap: undefined, gridTemplateColumns: undefined });
+  const POS = ["flex-start", "center", "flex-end"] as const;
+  const j = justify.value ?? justify.inherited ?? "flex-start";
+  const a = align.value ?? align.inherited ?? "stretch";
+  const pad = (
+    <div className="grid size-[68px] shrink-0 grid-cols-3 gap-0.5 rounded-lg border border-line bg-panel-2 p-1" role="group" aria-label="Alignement des enfants">
+      {POS.flatMap((y) => POS.map((x) => {
+        const main = column ? y : x;
+        const cross = column ? x : y;
+        const on = j === main && (a === cross || (a === "stretch" && cross === "flex-start"));
+        return (
+          <button key={`${x}${y}`} type="button" title={`Aligner ${({ "flex-start": "début", center: "centre", "flex-end": "fin" } as const)[x]} / ${({ "flex-start": "haut", center: "milieu", "flex-end": "bas" } as const)[y]}`}
+            onClick={() => setStyles("Alignement", { justifyContent: main, alignItems: cross })}
+            className="flex items-center justify-center rounded-sm hover:bg-accent-soft">
+            <span className={cn("rounded-full", on ? "h-1.5 w-3.5 bg-accent" : "size-1 bg-line-strong")} style={on && column ? { width: 6, height: 14 } : undefined} />
+          </button>
+        );
+      }))}
+    </div>
+  );
+  return (
+    <Section title="Mise en page auto" defaultOpen actions={
+      flex || effective === "grid"
+        ? <Button size="icon-sm" onClick={remove} aria-label="Retirer la mise en page auto" title="Retirer"><Minus className="size-3.5" /></Button>
+        : <Button size="icon-sm" onClick={add} aria-label="Ajouter une mise en page auto" title="Empiler les enfants avec un écart régulier"><Plus className="size-3.5" /></Button>
+    }>
+      <StyleSegmented k="display" label="Affichage" options={[
+        { value: "block", label: <Square className="size-3" />, title: "Bloc" },
+        { value: "flex", label: <Rows3 className="size-3 rotate-90" />, title: "Flex (pile ou ligne)" },
+        { value: "grid", label: <Columns3 className="size-3" />, title: "Grille" },
+        { value: "inline-block", label: "IB", title: "Bloc en ligne" },
+        { value: "none", label: <Eye className="size-3 opacity-40" />, title: "Masqué (display: none)" },
+      ]} />
+      {flex && (
+        <div className="flex gap-3">
+          {pad}
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Segmented value={column ? "column" : "row"} onChange={(v) => dir.set(v)} options={[
+              { value: "column", label: <ArrowDown className="size-3.5" />, title: "Empiler verticalement" },
+              { value: "row", label: <ArrowRight className="size-3.5" />, title: "Aligner horizontalement" },
+            ]} />
+            <StyleBox k="gap" label={<BetweenHorizontalStart className="size-3" />} title="Écart entre les enfants" list="sf-spacing" />
+            <StyleSelect k="flexWrap" label="Retour" options={[{ value: "nowrap", label: "Non" }, { value: "wrap", label: "À la ligne" }]} />
+          </div>
+        </div>
+      )}
+      {flex && (
+        <StyleSelect k="justifyContent" label="Répartir" options={[
+          ["flex-start", "Début"], ["center", "Centre"], ["flex-end", "Fin"], ["space-between", "Espacés"], ["space-around", "Espace autour"], ["space-evenly", "Espace égal"],
+        ].map(([value, label]) => ({ value: value!, label: label! }))} />
+      )}
+      {effective === "grid" && (
+        <>
+          <div className="grid grid-cols-2 gap-2">
+            <StyleBox k="gridTemplateColumns" label={<Columns3 className="size-3" />} title="Nombre de colonnes" />
+            <StyleBox k="gap" label={<BetweenHorizontalStart className="size-3" />} title="Écart" list="sf-spacing" />
+          </div>
+          <StyleSelect k="alignItems" label="Aligner" options={[{ value: "flex-start", label: "Début" }, { value: "center", label: "Centre" }, { value: "flex-end", label: "Fin" }, { value: "stretch", label: "Étirer" }]} />
+        </>
+      )}
+    </Section>
   );
 }
 
@@ -131,7 +218,7 @@ function Header({ nodes }: { nodes: SFNode[] }) {
   const isRoot = useEditor((s) => currentPage(s)?.rootId === node.id);
 
   return (
-    <div className="flex flex-col gap-2 border-b border-line p-3">
+    <div className="flex flex-col gap-2 border-b border-line p-4">
       {nodes.length === 1 ? (
         <div className="flex items-center gap-1.5">
           <CommitInput
@@ -154,7 +241,7 @@ function Header({ nodes }: { nodes: SFNode[] }) {
         <span
           className={cn(
             "flex h-6 flex-1 items-center gap-1.5 truncate rounded-md px-2 text-2xs font-medium",
-            target.kind === "base" ? "bg-panel-3 text-fg-2" : target.kind === "hover" ? "bg-fuchsia-500/15 text-fuchsia-300" : "bg-warn/15 text-warn",
+            target.kind === "base" ? "bg-panel-3 text-fg-2" : target.kind === "hover" ? "bg-fuchsia-500/10 text-fuchsia-700" : "bg-warn/15 text-warn",
           )}
           title="Les modifications de style sont enregistrées à ce niveau"
         >
@@ -172,64 +259,35 @@ function Header({ nodes }: { nodes: SFNode[] }) {
   );
 }
 
-function FlexGridControls({ display }: { display: string | undefined }) {
-  const d = useStyleField("display");
-  const effective = d.value ?? d.inherited ?? display;
-  if (effective === "flex" || effective === "inline-flex") {
-    return (
-      <>
-        <StyleSegmented k="flexDirection" label="Direction" options={[
-          { value: "row", label: <ArrowRight className="size-3" />, title: "Ligne" },
-          { value: "column", label: <ArrowDown className="size-3" />, title: "Colonne" },
-          { value: "row-reverse", label: <ArrowRight className="size-3 rotate-180" />, title: "Ligne inversée" },
-          { value: "column-reverse", label: <ArrowDown className="size-3 rotate-180" />, title: "Colonne inversée" },
-        ]} />
-        <StyleSelect k="justifyContent" label="Répartir" options={[
-          ["flex-start", "Début"], ["center", "Centre"], ["flex-end", "Fin"], ["space-between", "Espacés"], ["space-around", "Espace autour"], ["space-evenly", "Espace égal"],
-        ].map(([value, label]) => ({ value: value!, label: label! }))} />
-        <StyleSelect k="alignItems" label="Aligner" options={[
-          ["flex-start", "Début"], ["center", "Centre"], ["flex-end", "Fin"], ["stretch", "Étirer"], ["baseline", "Ligne de base"],
-        ].map(([value, label]) => ({ value: value!, label: label! }))} />
-        <StyleSelect k="flexWrap" label="Retour" options={[{ value: "nowrap", label: "Sur une ligne" }, { value: "wrap", label: "À la ligne" }, { value: "wrap-reverse", label: "À la ligne inversé" }]} />
-        <StyleInput k="gap" label="Écart" list="sf-spacing" />
-      </>
-    );
-  }
-  if (effective === "grid") {
-    return (
-      <>
-        <StyleInput k="gridTemplateColumns" label="Colonnes" />
-        <StyleInput k="gap" label="Écart" list="sf-spacing" />
-        <StyleSelect k="alignItems" label="Aligner" options={[{ value: "flex-start", label: "Début" }, { value: "center", label: "Centre" }, { value: "flex-end", label: "Fin" }, { value: "stretch", label: "Étirer" }]} />
-      </>
-    );
-  }
-  return null;
-}
-
 function PositionInsets() {
   const pos = useStyleField("position");
   const p = pos.value ?? pos.inherited;
   if (!p || p === "static") return null;
   return (
-    <div className="grid grid-cols-2 gap-x-2 gap-y-1.5">
-      <StyleInput k="top" label="Haut" />
-      <StyleInput k="right" label="Droite" />
-      <StyleInput k="bottom" label="Bas" />
-      <StyleInput k="left" label="Gauche" />
+    <div className="grid grid-cols-2 gap-2">
+      <StyleBox k="left" label="X" title="Position horizontale (left)" />
+      <StyleBox k="top" label="Y" title="Position verticale (top)" />
+      <StyleBox k="right" label="→" title="Distance à droite (right)" />
+      <StyleBox k="bottom" label="↓" title="Distance en bas (bottom)" />
     </div>
   );
 }
 
 function TypographySection() {
+  const project = useEditor((s) => s.project);
+  const fonts = ["sans", "serif", "mono", ...Object.keys(project?.tokens.fonts ?? {})];
+  const family = useStyleField("fontFamily");
   return (
     <Section title="Typographie">
-      <StyleInput k="fontFamily" label="Police" list="sf-fonts" />
-      <div className="grid grid-cols-2 gap-x-2 gap-y-1.5">
-        <StyleInput k="fontSize" label="Taille" list="sf-font-size" />
-        <StyleSelect k="fontWeight" label="Graisse" options={Object.entries(TW_THEME.fontWeight).map(([k, v]) => ({ value: k, label: `${v} ${k}` }))} />
-        <StyleInput k="lineHeight" label="Interligne" list="sf-leading" />
-        <StyleInput k="letterSpacing" label="Approche" list="sf-tracking" />
+      <Select aria-label="Police" value={family.value ?? ""} onChange={(e) => family.set(e.target.value || undefined)} className="h-8">
+        <option value="">{family.inherited ? `${family.inherited} (hérité)` : "Police par défaut"}</option>
+        {fonts.map((f) => <option key={f} value={f}>{({ sans: "Sans-serif", serif: "Serif", mono: "Monospace" } as Record<string, string>)[f] ?? f}</option>)}
+      </Select>
+      <div className="grid grid-cols-2 gap-2">
+        <FontWeightSelect />
+        <StyleBox k="fontSize" label={<Type className="size-3" />} title="Taille du texte" list="sf-font-size" />
+        <StyleBox k="lineHeight" label={<ALargeSmall className="size-3" />} title="Interligne" list="sf-leading" />
+        <StyleBox k="letterSpacing" label={<Space className="size-3" />} title="Espacement des lettres" list="sf-tracking" />
       </div>
       <StyleSegmented k="textAlign" label="Aligner" options={[
         { value: "left", label: <AlignLeft className="size-3" />, title: "Gauche" },
@@ -238,12 +296,30 @@ function TypographySection() {
         { value: "justify", label: <AlignJustify className="size-3" />, title: "Justifié" },
       ]} />
       <ColorField k="color" label="Couleur" />
-      <div className="grid grid-cols-2 gap-x-2 gap-y-1.5">
-        <StyleSelect k="textTransform" label="Casse" options={[{ value: "uppercase", label: "MAJUSCULES" }, { value: "lowercase", label: "minuscules" }, { value: "capitalize", label: "Initiales" }, { value: "none", label: "Normale" }]} />
-        <StyleSelect k="textDecoration" label="Déco." options={[{ value: "underline", label: "Souligné" }, { value: "line-through", label: "Barré" }, { value: "none", label: "Aucune" }]} />
-      </div>
-      <StyleSelect k="fontStyle" label="Style" options={[{ value: "italic", label: "Italique" }, { value: "normal", label: "Normal" }]} />
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center gap-1 text-2xs text-muted hover:text-fg">
+          <ChevronRight className="size-3 transition-transform group-open:rotate-90" /> Casse, décoration, style
+        </summary>
+        <div className="mt-2 flex flex-col gap-2">
+          <StyleSelect k="textTransform" label="Casse" options={[{ value: "uppercase", label: "MAJUSCULES" }, { value: "lowercase", label: "minuscules" }, { value: "capitalize", label: "Initiales" }, { value: "none", label: "Normale" }]} />
+          <StyleSelect k="textDecoration" label="Déco." options={[{ value: "underline", label: "Souligné" }, { value: "line-through", label: "Barré" }, { value: "none", label: "Aucune" }]} />
+          <StyleSelect k="fontStyle" label="Style" options={[{ value: "italic", label: "Italique" }, { value: "normal", label: "Normal" }]} />
+        </div>
+      </details>
     </Section>
+  );
+}
+
+const WEIGHT_LABELS: Record<string, string> = {
+  thin: "Thin", extralight: "Extra light", light: "Light", normal: "Regular", medium: "Medium", semibold: "Semi bold", bold: "Bold", extrabold: "Extra bold", black: "Black",
+};
+function FontWeightSelect() {
+  const f = useStyleField("fontWeight");
+  return (
+    <Select aria-label="Graisse" title="Graisse" value={f.value ?? ""} onChange={(e) => f.set(e.target.value || undefined)}>
+      <option value="">{f.inherited ? `${WEIGHT_LABELS[f.inherited] ?? f.inherited}` : "Graisse"}</option>
+      {Object.entries(TW_THEME.fontWeight).map(([k, v]) => <option key={k} value={k}>{`${WEIGHT_LABELS[k] ?? k} · ${v}`}</option>)}
+    </Select>
   );
 }
 
@@ -260,7 +336,7 @@ function PropInput({ node, prop, label, multiline, placeholder, list }: { node: 
           rows={3}
           onBlur={(e) => e.target.value !== (node.props[prop] ?? "") && commit(e.target.value)}
           onKeyDown={(e) => e.stopPropagation()}
-          className="w-full resize-y rounded-md border border-transparent bg-panel-3 px-1.5 py-1 text-2xs text-fg outline-none hover:border-line-strong focus:border-accent"
+          className="w-full resize-y rounded-md border border-line bg-panel px-2 py-1.5 text-2xs text-fg outline-none hover:border-line-strong focus:border-accent"
         />
       </Row>
     );
@@ -428,7 +504,7 @@ function AnimationSection({ node }: { node: SFNode }) {
   };
 
   return (
-    <Section key={`${node.id}:${!!a}`} title="Animation" defaultOpen={!!a} actions={a ? <Button size="sm" onClick={() => commitAnim(undefined)} aria-label="Retirer l'animation"><X className="size-3" /></Button> : undefined}>
+    <Section key={`${node.id}:${!!a}`} title="Animation" defaultOpen actions={a ? <Button size="sm" onClick={() => commitAnim(undefined)} aria-label="Retirer l'animation"><X className="size-3" /></Button> : undefined}>
       <Row label="Effet">
         <Select aria-label="Effet d'animation" value={a?.preset ?? ""} onChange={(e) => choose(e.target.value)}>
           <option value="">Aucune</option>
@@ -540,21 +616,25 @@ function ClassesSection({ node }: { node: SFNode }) {
   );
 }
 
-function EmptyState() {
+function EmptyState({ section }: { section: "design" | "interactions" }) {
   const shortcuts: [string, string][] = [
     ["Sélectionner le parent", "Échap"], ["Sélection multiple", "⇧ Clic"], ["Modifier le texte", "Double-clic"], ["Dupliquer", "⌘ D"],
     ["Grouper", "⌘ G"], ["Copier / Coller", "⌘ C / ⌘ V"], ["Supprimer", "⌫"], ["Annuler / Rétablir", "⌘ Z / ⇧⌘ Z"],
     ["Se déplacer", "Espace + glisser"], ["Zoom", "⌘ + molette"], ["Ajuster", "⇧ 1"],
   ];
   return (
-    <div className="flex h-full flex-col gap-4 p-4 text-2xs text-muted">
-      <div className="flex flex-col items-center gap-2 py-6 text-center">
-        <ImageIcon className="size-6 text-line-strong" />
-        <p className="text-xs text-fg-2">Aucun élément sélectionné</p>
-        <p>Cliquez sur un élément du canvas ou des calques pour modifier ses propriétés.</p>
+    <div className="flex h-full flex-col gap-4 overflow-auto p-4 text-2xs text-muted">
+      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-line-strong px-4 py-8 text-center">
+        <MousePointer2 className="size-6 text-accent" />
+        <p className="text-xs font-medium text-fg">Aucun élément sélectionné</p>
+        <p>{section === "design" ? "Cliquez sur un élément de la page pour modifier sa taille, sa mise en page, ses couleurs et son texte." : "Sélectionnez un élément pour lui ajouter une animation d'entrée, au scroll ou au survol."}</p>
+        <div className="mt-2 flex w-full flex-col gap-1.5">
+          <Button variant="outline" onClick={() => useEditor.getState().set("leftTab", "add")}><Plus className="size-3" /> Ajouter un bloc</Button>
+          <Button variant="outline" onClick={() => useEditor.getState().set("leftTab", "assistant")}><Sparkles className="size-3" /> Demander à Claude</Button>
+        </div>
       </div>
-      <div className="rounded-lg border border-line p-3">
-        <p className="mb-2 font-semibold uppercase tracking-wider text-fg-2">Raccourcis</p>
+      <div className="rounded-xl border border-line p-3">
+        <p className="mb-2 text-xs font-semibold text-fg">Raccourcis</p>
         {shortcuts.map(([a, b]) => (
           <div key={a} className="flex justify-between py-0.5"><span>{a}</span><kbd className="font-mono text-fg-2">{b}</kbd></div>
         ))}

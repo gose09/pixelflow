@@ -1,27 +1,54 @@
 "use client";
 import * as Popover from "@radix-ui/react-popover";
-import { TW_THEME, resolveColor, type StyleKey } from "@studioflow/core";
+import { TW_THEME, resolveColor, setStyle, type StyleKey } from "@studioflow/core";
 import { ChevronDown, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { CommitInput, Row, Segmented, Select } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
-import { themeOf, useEditor } from "../store";
+import { styleTargetOf, themeOf, useEditor } from "../store";
 import { normalizeFor, useStyleField } from "./useStyle";
 
 export function Section({ title, children, defaultOpen = true, actions }: { title: string; children: ReactNode; defaultOpen?: boolean; actions?: ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <section className="border-b border-line">
-      <div className="flex h-8 items-center px-3">
-        <button type="button" onClick={() => setOpen(!open)} className="flex flex-1 items-center gap-1 text-left text-2xs font-semibold uppercase tracking-wider text-fg-2 hover:text-fg" aria-expanded={open}>
-          <ChevronDown className={cn("size-3 transition-transform", !open && "-rotate-90")} />
+      <div className="flex h-10 items-center px-4">
+        <button type="button" onClick={() => setOpen(!open)} className="flex flex-1 items-center gap-1.5 text-left text-xs font-semibold text-fg hover:text-accent" aria-expanded={open}>
           {title}
+          <ChevronDown className={cn("size-3 text-muted transition-transform", !open && "-rotate-90")} />
         </button>
         {actions}
       </div>
-      {open && <div className="flex flex-col gap-1.5 px-3 pb-3">{children}</div>}
+      {open && <div className="flex flex-col gap-2 px-4 pb-4">{children}</div>}
     </section>
   );
+}
+
+/** Boxed input with its short label inside (Figma-style "W 320"). */
+export function StyleBox({ k, label, title, list, wide }: { k: StyleKey; label: ReactNode; title: string; list?: string; wide?: boolean }) {
+  const f = useStyleField(k);
+  return (
+    <div title={title} className={cn("min-w-0", wide && "col-span-2")}>
+      <CommitInput
+        value={f.value}
+        placeholder={f.inherited ?? "auto"}
+        onCommit={f.set}
+        list={list}
+        prefix={<span className={cn("font-medium", f.indicator === "set" ? "text-accent" : "text-muted")}>{label}</span>}
+        ariaLabel={title}
+        normalize={normalizeFor(k)}
+        className="[&_input]:pl-7"
+      />
+    </div>
+  );
+}
+
+/** Set several style keys at once on the selection, at the current target. */
+export function setStyles(label: string, patch: Partial<Record<StyleKey, string | undefined>>) {
+  const s = useEditor.getState();
+  const target = styleTargetOf(s);
+  const ids = s.selection;
+  s.commit(label, (_p, pg) => ids.forEach((id) => Object.entries(patch).forEach(([k, v]) => setStyle(pg, id, target, k as StyleKey, v))));
 }
 
 export function StyleInput({ k, label, list, prefix, compact }: { k: StyleKey; label?: string; list?: string; prefix?: ReactNode; compact?: boolean }) {
@@ -86,12 +113,12 @@ export function ColorField({ k, label }: { k: StyleKey; label: string }) {
           <button
             type="button"
             aria-label={`Couleur ${label}`}
-            className="relative size-6 shrink-0 overflow-hidden rounded-md border border-line-strong"
-            style={{ background: css ?? "repeating-conic-gradient(#2a2a30 0 25%, #1a1a1f 0 50%) 50%/8px 8px" }}
+            className="relative size-7 shrink-0 overflow-hidden rounded-md border border-line-strong"
+            style={{ background: css ?? "repeating-conic-gradient(#e5e7eb 0 25%, #ffffff 0 50%) 50%/8px 8px" }}
           />
         </Popover.Trigger>
         <Popover.Portal>
-          <Popover.Content side="left" sideOffset={8} className="sf-pop z-50 w-64 rounded-lg border border-line bg-panel-2 p-3 shadow-2xl">
+          <Popover.Content side="left" sideOffset={8} className="sf-pop z-50 w-64 rounded-xl border border-line bg-panel p-3 shadow-2xl">
             <ColorPicker value={f.value} onPick={f.set} tokens={project.tokens.colors} />
           </Popover.Content>
         </Popover.Portal>
@@ -123,7 +150,7 @@ function ColorPicker({ value, onPick, tokens }: { value?: string; onPick: (v: st
         <div className="flex gap-1">
           {["white", "black", "transparent"].map((c) => (
             <button key={c} type="button" title={c} onClick={() => onPick(c)} className="size-4 rounded-sm border border-line-strong"
-              style={{ background: c === "transparent" ? "repeating-conic-gradient(#2a2a30 0 25%, #1a1a1f 0 50%) 50%/6px 6px" : c }} />
+              style={{ background: c === "transparent" ? "repeating-conic-gradient(#e5e7eb 0 25%, #ffffff 0 50%) 50%/6px 6px" : c }} />
           ))}
         </div>
         <div className="mt-1 grid grid-cols-11 gap-0.5">
@@ -132,7 +159,7 @@ function ColorPicker({ value, onPick, tokens }: { value?: string; onPick: (v: st
               const name = `${h}-${sh}`;
               return (
                 <button key={name} type="button" title={name} aria-label={name} onClick={() => onPick(name)}
-                  className={cn("aspect-square rounded-[2px] hover:scale-125 hover:ring-1 hover:ring-white", value === name && "ring-1 ring-white")}
+                  className={cn("aspect-square rounded-[2px] hover:scale-125 hover:ring-1 hover:ring-fg", value === name && "ring-1 ring-fg")}
                   style={{ background: (TW_THEME.colors as Record<string, string>)[name] }} />
               );
             }),
@@ -157,17 +184,17 @@ export function BoxModel() {
   const side = (box: "margin" | "padding", s: "Top" | "Right" | "Bottom" | "Left") => `${box}${s}` as StyleKey;
   const cell = (k: StyleKey) => <BoxInput k={k} />;
   return (
-    <div className="relative rounded-md border border-dashed border-line-strong p-1 text-2xs">
+    <div className="relative rounded-lg border border-dashed border-line-strong bg-panel-2 p-1.5 text-2xs">
       <span className="absolute left-1.5 top-0.5 text-[9px] uppercase tracking-wider text-muted">Marge</span>
       <div className="flex justify-center">{cell(side("margin", "Top"))}</div>
       <div className="flex items-center gap-1">
         {cell(side("margin", "Left"))}
-        <div className="relative flex-1 rounded border border-ok/40 bg-ok/5 p-1">
-          <span className="absolute left-1.5 top-0.5 text-[9px] uppercase tracking-wider text-ok/80">Retrait</span>
+        <div className="relative flex-1 rounded-md border border-accent/30 bg-accent-soft p-1">
+          <span className="absolute left-1.5 top-0.5 text-[9px] uppercase tracking-wider text-accent">Retrait</span>
           <div className="flex justify-center">{cell(side("padding", "Top"))}</div>
           <div className="flex items-center justify-between gap-1">
             {cell(side("padding", "Left"))}
-            <div className="h-4 flex-1 rounded-sm bg-panel-3" />
+            <div className="h-5 flex-1 rounded-sm border border-line bg-panel" />
             {cell(side("padding", "Right"))}
           </div>
           <div className="flex justify-center">{cell(side("padding", "Bottom"))}</div>
@@ -189,7 +216,7 @@ function BoxInput({ k }: { k: StyleKey }) {
         onCommit={f.set}
         normalize={normalizeFor(k)}
         ariaLabel={k}
-        className={cn("[&_input]:h-5 [&_input]:px-0.5 [&_input]:text-center", f.indicator === "set" && "[&_input]:text-accent-2")}
+        className={cn("[&_input]:h-6 [&_input]:px-0.5 [&_input]:text-center", f.indicator === "set" && "[&_input]:font-medium [&_input]:text-accent")}
       />
     </div>
   );

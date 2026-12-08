@@ -3,7 +3,7 @@ import { forwardRef, useEffect, useState, type InputHTMLAttributes, type ReactNo
 import { cn } from "@/lib/cn";
 
 export const inputClass =
-  "h-6 w-full min-w-0 rounded-md border border-transparent bg-panel-3 px-1.5 text-2xs text-fg placeholder:text-muted/70 outline-none transition-colors hover:border-line-strong focus:border-accent focus:bg-panel-2";
+  "h-7 w-full min-w-0 rounded-md border border-line bg-panel px-2 text-2xs text-fg placeholder:text-muted/70 outline-none transition-colors hover:border-line-strong focus:border-accent focus:ring-2 focus:ring-accent/15";
 
 export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function TextInput({ className, ...p }, ref) {
   return <input ref={ref} className={cn(inputClass, className)} spellCheck={false} {...p} />;
@@ -71,7 +71,7 @@ export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLS
   return (
     <select
       className={cn(inputClass, "cursor-pointer appearance-none bg-[length:10px] bg-[right_6px_center] bg-no-repeat pr-5", className)}
-      style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237d7d89' fill='none' stroke-width='1.5'/%3E%3C/svg%3E")` }}
+      style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237d8391' fill='none' stroke-width='1.5'/%3E%3C/svg%3E")` }}
       {...p}
     >
       {children}
@@ -88,7 +88,7 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   return (
-    <div className={cn("flex h-6 rounded-md bg-panel-3 p-0.5", className)} role="radiogroup">
+    <div className={cn("flex h-7 rounded-md bg-panel-3 p-0.5", className)} role="radiogroup">
       {options.map((o) => (
         <button
           key={o.value}
@@ -100,7 +100,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           className={cn(
             "flex flex-1 items-center justify-center rounded-[5px] text-2xs text-muted transition-colors hover:text-fg",
-            value === o.value && "bg-line-strong text-fg shadow-sm",
+            value === o.value && "bg-panel text-accent shadow-sm",
           )}
         >
           {o.label}
@@ -112,7 +112,7 @@ export function Segmented<T extends string>({
 
 export function Row({ label, children, indicator, onReset }: { label: string; children: ReactNode; indicator?: "set" | "inherited" | null; onReset?: () => void }) {
   return (
-    <div className="grid grid-cols-[64px_1fr] items-center gap-2">
+    <div className="grid grid-cols-[72px_1fr] items-center gap-2">
       <span className="flex items-center gap-1 truncate text-2xs text-muted">
         {indicator === "set" ? (
           <button type="button" title="Réinitialiser" onClick={onReset} className="size-1.5 shrink-0 rounded-full bg-accent hover:ring-2 hover:ring-accent/40" />

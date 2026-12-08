@@ -10,7 +10,7 @@ export function Dialog({
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
-        <D.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]" />
+        <D.Overlay className="fixed inset-0 z-50 bg-[#0e1730]/40 backdrop-blur-[2px]" />
         <D.Content
           className={cn("sf-pop fixed left-1/2 top-1/2 z-50 w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-panel p-0 shadow-2xl outline-none", className)}
         >

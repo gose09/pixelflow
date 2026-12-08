@@ -1,5 +1,5 @@
 "use client";
-import { addPage, duplicatePage, removePage, renamePage, setHomePage, setPagePath } from "@studioflow/core";
+import { duplicatePage, removePage, renamePage, setHomePage, setPagePath } from "@studioflow/core";
 import { Copy, FileText, Home, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CommitInput, Row } from "@/components/ui/field";
@@ -14,26 +14,22 @@ export function PagesPanel() {
   if (!project || !page) return null;
   const s = useEditor.getState;
 
-  const create = () => {
-    const name = window.prompt("Nom de la page", "Nouvelle page")?.trim();
-    if (!name) return;
-    let id = "";
-    s().commit("Add page", (p) => { id = addPage(p, name).id; });
-    if (id) s().setPage(id);
-  };
+  const create = () => s().set("newPageOpen", true);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-between px-3 py-2">
-        <span className="text-2xs font-semibold uppercase tracking-wider text-muted">{project.pages.length} page{project.pages.length > 1 ? "s" : ""}</span>
-        <Button size="sm" variant="subtle" onClick={create} data-testid="add-page"><Plus className="size-3" /> Ajouter</Button>
+      <div className="border-b border-line px-4 pb-3 pt-3.5">
+        <p className="text-sm font-semibold">Pages</p>
+        <p className="mt-0.5 text-2xs text-muted">{project.pages.length} page{project.pages.length > 1 ? "s" : ""} · chaque page a sa propre adresse et son SEO.</p>
+        <Button variant="primary" onClick={create} data-testid="add-page" className="mt-3 h-8 w-full"><Plus className="size-3.5" /> Nouvelle page</Button>
       </div>
+      <div className="h-2" />
       <div className="grid gap-0.5 px-2">
         {project.pages.map((p) => (
           <div key={p.id}
-            className={cn("group flex h-8 cursor-default items-center gap-2 rounded-md px-2 text-xs", p.id === pageId ? "bg-accent-soft text-fg" : "text-fg-2 hover:bg-panel-2")}
+            className={cn("group flex h-9 cursor-default items-center gap-2 rounded-lg px-2.5 text-xs", p.id === pageId ? "bg-accent-soft font-medium text-accent" : "text-fg-2 hover:bg-panel-2")}
             onClick={() => s().setPage(p.id)}>
-            {p.isHome ? <Home className="size-3.5 text-accent-2" /> : <FileText className="size-3.5 text-muted" />}
+            {p.isHome ? <Home className="size-3.5" /> : <FileText className="size-3.5 opacity-70" />}
             <span className="flex-1 truncate">{p.name}</span>
             <span className="font-mono text-2xs text-muted">{p.path}</span>
             <Menu>
@@ -57,7 +53,7 @@ export function PagesPanel() {
         ))}
       </div>
       <div className="mt-3 flex-1 overflow-auto border-t border-line p-3">
-        <p className="mb-2 text-2xs font-semibold uppercase tracking-wider text-muted">Réglages de la page · {page.name}</p>
+        <p className="mb-2 text-xs font-semibold">Réglages de « {page.name} »</p>
         <div className="flex flex-col gap-1.5">
           <Row label="Nom"><CommitInput value={page.name} onCommit={(v) => v && s().commit("Rename page", (p) => renamePage(p, page.id, v))} ariaLabel="Nom de la page" className="flex-1" /></Row>
           <Row label="Route">
@@ -65,10 +61,10 @@ export function PagesPanel() {
               <CommitInput value={page.path} onCommit={(v) => v && s().commit("Change route", (p) => setPagePath(p, page.id, v))} ariaLabel="Route" className="flex-1 [&_input]:font-mono" />
             )}
           </Row>
-          <p className="mt-2 text-2xs font-semibold uppercase tracking-wider text-muted">SEO</p>
+          <p className="mt-3 text-xs font-semibold">Référencement (SEO)</p>
           <SeoField label="Titre" k="title" max={200} />
           <SeoField label="Description" k="description" max={500} multiline />
-          <p className="mt-2 text-2xs font-semibold uppercase tracking-wider text-muted">Open Graph</p>
+          <p className="mt-3 text-xs font-semibold">Partage sur les réseaux</p>
           <SeoField label="Titre OG" k="ogTitle" max={200} />
           <SeoField label="OG desc." k="ogDescription" max={500} multiline />
           <SeoField label="OG image" k="ogImage" max={500} placeholder="/assets/cover.png ou https://…" />
@@ -94,7 +90,7 @@ function SeoField({ label, k, max, multiline, placeholder }: { label: string; k:
         <textarea key={`${page.id}:${page.seo[k]}`} defaultValue={page.seo[k] ?? ""} maxLength={max} rows={2} aria-label={label}
           onKeyDown={(e) => e.stopPropagation()}
           onBlur={(e) => e.target.value !== (page.seo[k] ?? "") && set(e.target.value)}
-          className="w-full resize-y rounded-md border border-transparent bg-panel-3 px-1.5 py-1 text-2xs outline-none hover:border-line-strong focus:border-accent" />
+          className="w-full resize-y rounded-md border border-line bg-panel px-2 py-1.5 text-2xs outline-none hover:border-line-strong focus:border-accent" />
       </Row>
     );
   }
@@ -107,7 +103,7 @@ function SeoPreview() {
   return (
     <div className="mt-2 rounded-lg border border-line bg-panel-2 p-2.5">
       <p className="text-[10px] text-muted">Aperçu dans les moteurs de recherche</p>
-      <p className="mt-1 truncate text-xs text-[#8ab4f8]">{page.seo.title || page.name}</p>
+      <p className="mt-1 truncate text-xs text-[#1a0dab]">{page.seo.title || page.name}</p>
       <p className="font-mono text-[10px] text-ok/80">example.com{page.path === "/" ? "" : page.path}</p>
       <p className="mt-0.5 line-clamp-2 text-2xs text-fg-2">{desc || <span className="text-warn">Aucune meta description</span>}</p>
       {(desc.length > 160 || (page.seo.title || page.name).length > 60) && <p className="mt-1 text-[10px] text-warn">Recommandé : titre ≤ 60 et description ≤ 160 caractères.</p>}

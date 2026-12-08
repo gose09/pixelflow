@@ -3,7 +3,7 @@
  * document nodes: once inserted, a component is fully editable and generates
  * clean, idiomatic Tailwind code.
  */
-import type { Fragment } from "../model/operations";
+import { insertFragment, type Fragment } from "../model/operations";
 import {
   build, fadeUp, flexCol, flexRow, grid, heading, icon, image, inner, mxAuto, pad, paragraph,
   primaryButton, px, py, secondaryButton, section, type Spec,
@@ -323,4 +323,37 @@ export const TEMPLATES: TemplateEntry[] = [...basics, ...blocks];
 
 export function getTemplate(id: string): TemplateEntry | undefined {
   return TEMPLATES.find((t) => t.id === id);
+}
+
+// ------------------------------------------------------------- page presets
+
+export interface PagePreset {
+  id: string;
+  label: string;
+  description: string;
+  /** Template ids stacked from top to bottom. */
+  blocks: string[];
+}
+
+/** Starting points for a new page: a stack of ready-made blocks, fully editable afterwards. */
+export const PAGE_PRESETS: PagePreset[] = [
+  { id: "blank", label: "Page vide", description: "Partir de zéro", blocks: [] },
+  { id: "landing", label: "Landing", description: "Navigation, hero, atouts, appel à l'action", blocks: ["navbar", "hero-centered", "features", "cta", "footer"] },
+  { id: "about", label: "À propos", description: "Présentation, témoignages", blocks: ["navbar", "hero-split", "testimonials", "footer"] },
+  { id: "pricing", label: "Tarifs", description: "Offres et questions fréquentes", blocks: ["navbar", "pricing", "faq", "footer"] },
+  { id: "blog", label: "Blog", description: "Articles et newsletter", blocks: ["navbar", "blog", "newsletter", "footer"] },
+  { id: "shop", label: "Boutique", description: "Produits et galerie", blocks: ["navbar", "products", "gallery", "footer"] },
+  { id: "contact", label: "Contact", description: "Formulaire de contact", blocks: ["navbar", "contact", "footer"] },
+];
+
+/** Append a preset's blocks to a page root (in order). */
+export function applyPagePreset(page: import("../model/schema").Page, presetId: string): void {
+  const preset = PAGE_PRESETS.find((p) => p.id === presetId);
+  if (!preset) throw new Error(`Modèle de page inconnu : ${presetId}`);
+  for (const id of preset.blocks) {
+    const t = getTemplate(id);
+    if (!t) continue;
+    const root = page.nodes[page.rootId]!;
+    insertFragment(page, page.rootId, root.children.length, t.create());
+  }
 }

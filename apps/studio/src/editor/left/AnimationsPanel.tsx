@@ -42,6 +42,7 @@ function applyToSelection(name: string, defaults?: Partial<Animation>) {
       setAnimation(pg, id, next);
     }
   });
+  s.set("rightTab", "interactions");
   s.notify(`Animation appliquée à ${ids.length} élément${ids.length > 1 ? "s" : ""}`, "ok");
 }
 
@@ -237,8 +238,8 @@ function TimelineEditor({ def }: { def: AnimationDef }) {
 
       <div className="flex-1 overflow-auto">
         {/* live preview */}
-        <div className="relative m-2 flex h-36 items-center justify-center overflow-hidden rounded-lg border border-line bg-[radial-gradient(circle_at_50%_40%,#23232b,#141418)]">
-          <div ref={stage} className="flex size-16 items-center justify-center rounded-xl bg-gradient-to-br from-[#8f80ff] to-[#5b46f5] text-lg font-semibold text-white shadow-lg">Aa</div>
+        <div className="relative m-2 flex h-36 items-center justify-center overflow-hidden rounded-lg border border-line bg-[radial-gradient(circle_at_50%_40%,#ffffff,#eef0f4)]">
+          <div ref={stage} className="flex size-16 items-center justify-center rounded-xl bg-gradient-to-br from-[#3b82f6] to-[#1d4ed8] text-lg font-semibold text-white shadow-lg">Aa</div>
           <span className="absolute left-2 top-1.5 max-w-[90%] truncate font-mono text-[10px] text-muted">sf-{def.name}</span>
           <span className="absolute bottom-1.5 right-2 text-[10px] text-muted">{timing ? `${timing.duration} ms · élément sélectionné` : "1200 ms · aperçu"}</span>
         </div>

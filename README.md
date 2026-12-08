@@ -4,7 +4,8 @@
 avec une synchronisation **bidirectionnelle** design ⇄ code, un export de projet **Next.js
 exécutable** et un **serveur MCP** pour que Claude Code (ou tout client MCP) puisse lire les projets.
 
-Tout fonctionne en local, sans service payant ni clé d'API.
+Tout fonctionne en local, sans service payant. L'assistant Claude intégré est optionnel : il
+s'active avec une clé d'API Anthropic, ou en branchant Claude Code via le serveur MCP.
 
 ![statut](https://img.shields.io/badge/statut-V1%20locale-7b6cff)
 
@@ -33,7 +34,7 @@ pnpm build && pnpm start
 
 | Domaine | Fonctionnalités |
 | --- | --- |
-| Interface | Entièrement en français, thème sombre, panneaux redimensionnables, barre supérieure (projet, sauvegarde auto, undo/redo, viewport, zoom, grille/snap, modes, sync, versions, réglages, export) |
+| Interface | Entièrement en français, thème clair façon builder (rail d'icônes, onglets Design / Interactions / Calques, barre d'outils de sélection), panneaux redimensionnables, barre supérieure (projet, sauvegarde auto, undo/redo, viewport, zoom, grille/snap, modes, sync, versions, réglages, export) |
 | Canvas | Rendu en vrais éléments HTML/CSS, sélection (multi avec Maj), survol, déplacement par glisser-déposer, redimensionnement avec snap grille + guides, éléments `absolute` déplaçables, zoom/pan (molette, Ctrl+molette, Espace), visualisation du padding, édition de texte au double-clic, copier/coller/dupliquer/couper/grouper |
 | Propriétés | Contenu, layout flex/grid, position, overflow, z-index, dimensions, marges/padding, typographie, couleurs (tokens, palette Tailwind, sélecteur), dégradés, opacité, bordures, rayon, ombre, état *hover*, animations, classes libres — appliqués immédiatement |
 | Modes | Design / Split / Code / Preview |
@@ -46,10 +47,12 @@ pnpm build && pnpm start
 | Aperçu | iframe *sandbox* (origine opaque) avec compilation Tailwind locale, navigation entre pages |
 | Sauvegarde | Auto-save (800 ms), détection de conflit (409), versions nommées et restauration |
 | Export | JSON versionné et documenté ; ZIP d'un projet Next.js exécutable (`npm install && npm run dev`) |
-| MCP | Serveur MCP officiel (stdio, lecture seule), 11 outils + ressources |
+| Assistant Claude | Panneau de chat (clé d'API stockée côté serveur) : Claude crée et modifie les pages via des outils validés par Zod, chaque changement est annulable |
+| Pages | Création en un clic à partir de modèles (accueil, à propos, tarifs, blog, boutique, contact), onglets de pages sur le canvas |
+| MCP | Serveur MCP officiel (stdio) : 11 outils de lecture + outils d'édition (pages, sections, tokens), mode lecture seule via `STUDIOFLOW_MCP_READONLY=1`, rechargement en direct dans l'éditeur |
 
 Ce qui **n'est pas** implémenté est listé honnêtement dans [docs/ROADMAP.md](docs/ROADMAP.md)
-(notamment : base Postgres, authentification multi-utilisateur, IA intégrée).
+(notamment : base Postgres, authentification multi-utilisateur).
 
 ## Structure
 
@@ -57,7 +60,7 @@ Ce qui **n'est pas** implémenté est listé honnêtement dans [docs/ROADMAP.md]
 apps/studio            Application Next.js (éditeur + API locale)
 packages/core          Modèle de document, mapping Tailwind, génération de code, parseur, templates, export
 packages/storage       Persistance (adaptateur fichiers), validation des uploads
-packages/mcp-server    Serveur MCP en lecture seule
+packages/mcp-server    Serveur MCP (lecture + édition via les outils partagés de core/ai)
 docs/                  Architecture, format JSON, syntaxe supportée, MCP, sécurité, roadmap
 ```
 

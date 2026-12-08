@@ -44,7 +44,7 @@ pixelflow/
 │   ├── templates/          bibliothèque de composants (Hero, Navbar…)
 │   └── export/             export JSON versionné + projet Next.js (fichiers ⟶ ZIP)
 ├── packages/storage/       Dépôt de projets (adapter fichiers local, interface pour Postgres)
-├── packages/mcp-server/    Serveur MCP (SDK officiel, stdio) en lecture seule
+├── packages/mcp-server/    Serveur MCP (SDK officiel, stdio), lecture + édition
 └── docs/                   Architecture, format JSON, syntaxe supportée, MCP, roadmap
 ```
 
@@ -181,16 +181,22 @@ Les classes inconnues mais valides sont conservées (`extraClasses`) : jamais de
 
 ## 8. Serveur MCP
 
-Processus séparé (`packages/mcp-server`), transport stdio, **lecture seule**, qui lit le même
+Processus séparé (`packages/mcp-server`), transport stdio, qui lit et écrit le même
 dépôt que l'application via `ProjectRepository`. Il n'expose aucun accès arbitraire au système de
 fichiers : les ids sont validés, les chemins sont calculés par le dépôt. Voir `docs/MCP.md`.
 
-## 9. Intégration IA (préparée, non implémentée)
+## 9. Intégration IA
 
-Toute modification passe par les opérations pures de `core/model/operations.ts`. Un futur
-assistant produira une liste d'opérations (ou un sous-arbre IR) validée par Zod, appliquée comme
-n'importe quelle action utilisateur — donc annulable, prévisualisable et sans accès au code
-privilégié. L'éditeur reste entièrement utilisable sans IA.
+`core/ai/tools.ts` définit les outils de site (lister/lire/écrire/créer/supprimer une page, ajouter
+une section, modifier les tokens) avec des schémas Zod. Ils sont partagés par :
+
+* l'assistant de l'éditeur (`app/api/ai/chat`) : boucle d'outils en streaming avec l'API Claude,
+  le projet modifié est renvoyé au client et appliqué via `commit` (donc annulable) ;
+* le serveur MCP : Claude Code modifie le dépôt de projets (version créée avant chaque écriture) ;
+  l'éditeur détecte le changement (`useExternalChanges`, sondage de `?meta=1`) et l'adopte.
+
+Le code écrit par Claude passe par le même parseur que l'éditeur de code : jamais évalué, et rejeté
+s'il n'est pas représentable. L'éditeur reste entièrement utilisable sans IA.
 
 ## 10. Sécurité
 

@@ -84,7 +84,7 @@ export function AssetsPanel() {
               {g.items.map((a) => (
                 <div key={a.id} className="group relative overflow-hidden rounded-md border border-line bg-panel-2"
                   onPointerDown={(e) => (a.kind === "image" || a.kind === "video") && beginDrag(e, { kind: "asset", assetId: a.id, label: a.name })}>
-                  <div className="flex aspect-[4/3] items-center justify-center bg-[repeating-conic-gradient(#1c1c21_0_25%,#16161a_0_50%)] bg-[length:12px_12px]">
+                  <div className="flex aspect-[4/3] items-center justify-center bg-[repeating-conic-gradient(#eef0f4_0_25%,#ffffff_0_50%)] bg-[length:12px_12px]">
                     {a.kind === "image" ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={`/api/projects/${project.id}/assets/${a.fileName}`} alt={a.name} className="max-h-full max-w-full object-contain" draggable={false} />

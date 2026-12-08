@@ -1,9 +1,11 @@
 /**
- * StudioFlow MCP server (read-only).
+ * StudioFlow MCP server.
  *
  * Exposes the projects stored by the studio to MCP clients such as Claude Code.
  * Security model:
- *  - read-only: no tool mutates a project or writes to disk;
+ *  - read tools never write; edit tools (disabled with `readOnly`) only change
+ *    project documents through the shared, validated site tools: code is parsed,
+ *    never executed, and a version snapshot is taken before every change;
  *  - no filesystem access beyond the project repository: every lookup goes
  *    through `ProjectRepository`, whose paths derive only from validated ids;
  *  - every id argument is validated against `ID_RE` before use;
@@ -12,7 +14,10 @@
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   ID_RE,
+  SITE_TOOLS,
   TEXT_TYPES,
+  loadProject,
+  runSiteTool,
   exportNextProject,
   exportProjectJson,
   generatePageCode,
@@ -37,14 +42,22 @@ const fail = (message: string): Content => ({ content: [{ type: "text", text: me
 
 class UserError extends Error {}
 
-export function createServer(repo: ProjectRepository): McpServer {
+export interface ServerOptions {
+  /** Hide the edit tools (STUDIOFLOW_MCP_READONLY=1). */
+  readOnly?: boolean;
+}
+
+export function createServer(repo: ProjectRepository, options: ServerOptions = {}): McpServer {
   const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
     {
       instructions:
-        "Read-only access to StudioFlow website projects (visual designs with generated React/Tailwind code). " +
+        "Access to StudioFlow website projects (visual designs with generated React/Tailwind code). " +
         "Start with list_projects, then get_project_instructions for implementation guidance. " +
-        "Use get_page for a page's generated code and get_component_tree / get_component_properties to inspect elements.",
+        "Use get_page for a page's generated code and get_component_tree / get_component_properties to inspect elements." +
+        (options.readOnly
+          ? ""
+          : " To change the site, use write_page (full page code, validated by the StudioFlow parser), create_page, update_page, add_section, set_design_tokens or delete_page: the open editor reloads automatically and the user can undo."),
     },
   );
 
@@ -236,6 +249,29 @@ export function createServer(repo: ProjectRepository): McpServer {
     inputSchema: { projectId: zId },
     annotations: ro,
   }, safe(async ({ projectId }: { projectId: string }) => text(projectInstructions(await project(projectId)))));
+
+  // ---- Edit tools (shared with the in-app assistant) ---------------------------
+  if (!options.readOnly) {
+    for (const t of SITE_TOOLS) {
+      if (!t.mutates) continue;
+      server.registerTool(t.name, {
+        title: t.name.replace(/_/g, " "),
+        description: `${t.description} (projet désigné par projectId)`,
+        inputSchema: { projectId: zId, ...t.schema.shape },
+        annotations: { readOnlyHint: false, destructiveHint: t.name === "delete_page" || t.name === "write_page", openWorldHint: false },
+      }, safe(async (args: Record<string, unknown>) => {
+        const { projectId, ...input } = args as { projectId: string } & Record<string, unknown>;
+        const current = await project(projectId);
+        const draft = structuredClone(current);
+        const r = runSiteTool(draft, t.name, input);
+        if (!r.ok) return fail(r.text);
+        const next = loadProject(draft);
+        await repo.createVersion(current.id, `Avant ${t.name} (Claude Code)`);
+        await repo.save(next, { expectedUpdatedAt: current.updatedAt });
+        return text(r.text);
+      }));
+    }
+  }
 
   // ---- Resources --------------------------------------------------------------
   server.registerResource(

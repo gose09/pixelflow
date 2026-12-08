@@ -18,7 +18,10 @@ Guide pour les agents qui travaillent sur ce dépôt.
   qui gère historique, coalescence et autosave. Ne jamais muter `project` ailleurs.
 - `packages/storage` : interface `ProjectRepository` + adaptateur fichiers. Un adaptateur Postgres
   doit implémenter la même interface.
-- `packages/mcp-server` : lecture seule, uniquement via `ProjectRepository`.
+- `packages/mcp-server` : uniquement via `ProjectRepository`. Les outils d'édition (partagés avec
+  l'assistant de l'éditeur) vivent dans `core/ai/tools.ts` ; chaque écriture MCP crée une version
+  avant modification. `STUDIOFLOW_MCP_READONLY=1` désactive l'écriture.
+- Assistant Claude : `app/api/ai/*` (clé lue côté serveur, jamais renvoyée au navigateur).
 
 ## Règles invariantes
 1. Design ⇄ code passe **toujours** par le modèle : on ne synchronise jamais deux chaînes de code.

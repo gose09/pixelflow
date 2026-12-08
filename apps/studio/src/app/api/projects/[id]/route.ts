@@ -5,11 +5,13 @@ import { NotFoundError } from "@studioflow/storage";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-export async function GET(_req: Request, { params }: Ctx) {
+export async function GET(req: Request, { params }: Ctx) {
   return handle(async () => {
     const { id } = await params;
     const project = await repo().get(id);
     if (!project) throw new NotFoundError("Projet introuvable");
+    // ?meta=1: cheap polling used to pick up changes made elsewhere (Claude Code via MCP).
+    if (new URL(req.url).searchParams.get("meta") === "1") return json({ updatedAt: project.updatedAt });
     return json(project);
   });
 }

@@ -41,13 +41,41 @@ afterAll(async () => {
 });
 
 describe("StudioFlow MCP server", () => {
-  it("lists all required tools, all read-only", async () => {
+  const READ_TOOLS = [
+    "export_project", "get_assets", "get_component_properties", "get_component_tree", "get_design_tokens",
+    "get_page", "get_project", "get_project_instructions", "get_responsive_settings", "list_pages", "list_projects",
+  ];
+  const EDIT_TOOLS = ["add_section", "create_page", "delete_page", "set_design_tokens", "update_page", "write_page"];
+
+  it("lists read tools and edit tools", async () => {
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual([
-      "export_project", "get_assets", "get_component_properties", "get_component_tree", "get_design_tokens",
-      "get_page", "get_project", "get_project_instructions", "get_responsive_settings", "list_pages", "list_projects",
-    ]);
+    expect(tools.map((t) => t.name).sort()).toEqual([...READ_TOOLS, ...EDIT_TOOLS].sort());
+    expect(tools.filter((t) => t.annotations?.readOnlyHint).map((t) => t.name).sort()).toEqual(READ_TOOLS);
+  });
+
+  it("hides edit tools in read-only mode", async () => {
+    const ro = createServer(new FileProjectRepository(dir), { readOnly: true });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    const c = new Client({ name: "ro", version: "0" });
+    await Promise.all([ro.connect(a), c.connect(b)]);
+    const { tools } = await c.listTools();
     expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true);
+    await c.close();
+  });
+
+  it("edits a project through the parser and keeps a version", async () => {
+    const code = `export default function Tarifs() {\n  return (\n    <main className="p-8">\n      <h1 className="text-4xl font-bold">Nos tarifs</h1>\n    </main>\n  );\n}`;
+    const created = await call("create_page", { projectId, name: "Tarifs", code, seoTitle: "Tarifs" });
+    expect(created.isError).toBe(false);
+    const pg = await callJson("get_page", { projectId, pageId: "/tarifs" });
+    expect(pg.code).toContain("Nos tarifs");
+    expect(pg.seo.title).toBe("Tarifs");
+    const bad = await call("write_page", { projectId, page: "/tarifs", code: code.replace("<h1", "<h1 onClick={x}") });
+    expect(bad.isError).toBe(true);
+    expect((await callJson("get_page", { projectId, pageId: "/tarifs" })).code).toContain("Nos tarifs");
+    const versions = await new FileProjectRepository(dir).listVersions(projectId);
+    expect(versions.some((v) => v.label.includes("create_page"))).toBe(true);
+    expect((await call("delete_page", { projectId, page: "/tarifs" })).isError).toBe(false);
   });
 
   it("lists projects and pages", async () => {

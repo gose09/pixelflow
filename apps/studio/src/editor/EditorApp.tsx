@@ -1,7 +1,7 @@
 "use client";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { loadProject } from "@studioflow/core";
-import { Boxes, FileStack, ImageIcon, Layers3, Loader2, Sparkles } from "lucide-react";
+import { FileStack, House, ImageIcon, Layers3, Loader2, MessageSquareText, Plus, Settings, SlidersHorizontal, Sparkles, Zap } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
@@ -17,11 +17,14 @@ import { useShortcuts } from "./hooks/useShortcuts";
 import { AnimationsPanel } from "./left/AnimationsPanel";
 import { AssetsPanel } from "./left/AssetsPanel";
 import { ComponentsPanel } from "./left/ComponentsPanel";
+import { AssistantPanel } from "./assistant/AssistantPanel";
+import { useExternalChanges } from "./hooks/useExternalChanges";
+import { NewPageDialog } from "./dialogs/NewPageDialog";
 import { LayersPanel } from "./left/LayersPanel";
 import { PagesPanel } from "./left/PagesPanel";
 import { PreviewFrame } from "./preview/PreviewFrame";
 import { PropertiesPanel } from "./properties/PropertiesPanel";
-import { useEditor, type LeftTab } from "./store";
+import { useEditor, type LeftTab, type RightTab } from "./store";
 import { TopBar } from "./TopBar";
 
 export function EditorApp({ projectId }: { projectId: string }) {
@@ -30,6 +33,7 @@ export function EditorApp({ projectId }: { projectId: string }) {
   const [dialog, setDialog] = useState<"export" | "settings" | "versions" | null>(null);
   const { flush } = useAutosave();
   useShortcuts();
+  useExternalChanges(projectId);
 
   useEffect(() => {
     let cancelled = false;
@@ -67,23 +71,27 @@ export function EditorApp({ projectId }: { projectId: string }) {
 
   return (
     <Tooltip.Provider>
-      <div className="flex h-screen flex-col overflow-hidden" data-testid="editor">
+      <div className="flex h-screen flex-col overflow-hidden bg-bg" data-testid="editor">
         <TopBar onExport={() => setDialog("export")} onSettings={() => setDialog("settings")} onVersions={() => setDialog("versions")} onSave={() => void flush()} />
-        <Group orientation="horizontal" className="min-h-0 flex-1" id="sf-main">
-          <Panel id="left" defaultSize="260px" minSize="200px" maxSize="420px" className="flex flex-col bg-panel">
-            <LeftPanel />
-          </Panel>
-          <Separator className="sf-sep" />
-          <Panel id="center" minSize="320px">
-            <CenterArea />
-          </Panel>
-          <Separator className="sf-sep" />
-          <Panel id="right" defaultSize="280px" minSize="240px" maxSize="420px" className="bg-panel">
-            <PropertiesPanel />
-          </Panel>
-        </Group>
+        <div className="flex min-h-0 flex-1">
+          <Rail onSettings={() => setDialog("settings")} />
+          <Group orientation="horizontal" className="min-h-0 flex-1" id="sf-main-v2">
+            <Panel id="left" defaultSize="288px" minSize="240px" maxSize="460px" className="flex flex-col border-r border-line bg-panel">
+              <LeftPanel />
+            </Panel>
+            <Separator className="sf-sep" />
+            <Panel id="center" minSize="320px">
+              <CenterArea />
+            </Panel>
+            <Separator className="sf-sep" />
+            <Panel id="right" defaultSize="292px" minSize="248px" maxSize="440px" className="flex flex-col bg-panel">
+              <RightPanel />
+            </Panel>
+          </Group>
+        </div>
         <DragLayer />
         <Toast />
+        <NewPageDialog />
         <ExportDialog open={dialog === "export"} onOpenChange={(o) => setDialog(o ? "export" : null)} flush={flush} />
         <SettingsDialog open={dialog === "settings"} onOpenChange={(o) => setDialog(o ? "settings" : null)} />
         <VersionsDialog open={dialog === "versions"} onOpenChange={(o) => setDialog(o ? "versions" : null)} flush={flush} />
@@ -92,33 +100,79 @@ export function EditorApp({ projectId }: { projectId: string }) {
   );
 }
 
-const TABS: { id: LeftTab; label: string; icon: typeof Layers3 }[] = [
-  { id: "layers", label: "Calques", icon: Layers3 },
-  { id: "components", label: "Composants", icon: Boxes },
-  { id: "assets", label: "Fichiers", icon: ImageIcon },
-  { id: "animations", label: "Animations", icon: Sparkles },
-  { id: "pages", label: "Pages", icon: FileStack },
+const TABS: { id: LeftTab; label: string; title: string; icon: typeof Layers3 }[] = [
+  { id: "add", label: "Ajouter", title: "Ajouter des blocs et des éléments", icon: Plus },
+  { id: "pages", label: "Pages", title: "Pages et SEO", icon: FileStack },
+  { id: "assets", label: "Médias", title: "Images, vidéos et polices", icon: ImageIcon },
+  { id: "animations", label: "Animations", title: "Bibliothèque et timelines d'animation", icon: Zap },
+  { id: "assistant", label: "Claude", title: "Assistant Claude", icon: Sparkles },
 ];
+
+/** Dark navy icon rail: one click = one tool. */
+function Rail({ onSettings }: { onSettings: () => void }) {
+  const tab = useEditor((s) => s.leftTab);
+  return (
+    <nav className="flex w-[60px] shrink-0 flex-col items-center gap-1 bg-navy py-2" aria-label="Outils">
+      {TABS.map((t) => (
+        <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} data-testid={`tab-${t.id}`} title={t.title} aria-label={t.label}
+          onClick={() => useEditor.getState().set("leftTab", t.id)}
+          className={cn(
+            "flex w-12 flex-col items-center gap-0.5 rounded-lg py-1.5 text-[10px] font-medium text-white/55 transition-colors hover:bg-navy-2 hover:text-white",
+            tab === t.id && "bg-accent text-white hover:bg-accent",
+          )}>
+          <t.icon className="size-[18px]" strokeWidth={1.8} />
+          {t.label}
+        </button>
+      ))}
+      <div className="mt-auto flex flex-col items-center gap-1">
+        <button type="button" onClick={onSettings} title="Réglages du projet" aria-label="Réglages du projet"
+          className="flex size-10 items-center justify-center rounded-lg text-white/55 hover:bg-navy-2 hover:text-white">
+          <Settings className="size-[18px]" strokeWidth={1.8} />
+        </button>
+        <Link href="/" title="Tous les projets" aria-label="Tous les projets" className="flex size-10 items-center justify-center rounded-lg text-white/55 hover:bg-navy-2 hover:text-white">
+          <House className="size-[18px]" strokeWidth={1.8} />
+        </Link>
+      </div>
+    </nav>
+  );
+}
 
 function LeftPanel() {
   const tab = useEditor((s) => s.leftTab);
   return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {tab === "add" && <ComponentsPanel />}
+      {tab === "pages" && <PagesPanel />}
+      {tab === "assets" && <AssetsPanel />}
+      {tab === "animations" && <AnimationsPanel />}
+      {tab === "assistant" && <AssistantPanel />}
+    </div>
+  );
+}
+
+const RIGHT_TABS: { id: RightTab; label: string; icon: typeof Layers3 }[] = [
+  { id: "design", label: "Design", icon: SlidersHorizontal },
+  { id: "interactions", label: "Interactions", icon: MessageSquareText },
+  { id: "layers", label: "Calques", icon: Layers3 },
+];
+
+function RightPanel() {
+  const tab = useEditor((s) => s.rightTab);
+  return (
     <>
-      <div className="flex h-9 shrink-0 items-center gap-0.5 border-b border-line px-1.5" role="tablist">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} data-testid={`tab-${t.id}`} title={t.label} aria-label={t.label}
-            onClick={() => useEditor.getState().set("leftTab", t.id)}
-            className={cn("flex h-7 min-w-7 items-center justify-center gap-1 rounded-md px-1.5 text-2xs font-medium text-muted hover:text-fg", tab === t.id && "flex-1 bg-panel-3 text-fg")}>
-            <t.icon className="size-3.5 shrink-0" />{tab === t.id && <span className="truncate">{t.label}</span>}
+      <div className="flex h-11 shrink-0 items-end gap-4 border-b border-line px-4" role="tablist" aria-label="Panneau de droite">
+        {RIGHT_TABS.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} data-testid={`tab-${t.id}`}
+            onClick={() => useEditor.getState().set("rightTab", t.id)}
+            className={cn("-mb-px border-b-2 border-transparent pb-2.5 text-xs font-medium text-muted hover:text-fg", tab === t.id && "border-accent text-fg")}>
+            {t.label}
           </button>
         ))}
       </div>
       <div className="flex min-h-0 flex-1 flex-col">
+        {tab === "design" && <PropertiesPanel section="design" />}
+        {tab === "interactions" && <PropertiesPanel section="interactions" />}
         {tab === "layers" && <LayersPanel />}
-        {tab === "components" && <ComponentsPanel />}
-        {tab === "assets" && <AssetsPanel />}
-        {tab === "animations" && <AnimationsPanel />}
-        {tab === "pages" && <PagesPanel />}
       </div>
     </>
   );
@@ -144,7 +198,7 @@ function Toast() {
   return (
     <div role="status" className={cn(
       "sf-pop fixed bottom-4 left-1/2 z-[200] -translate-x-1/2 rounded-lg border px-3 py-2 text-xs shadow-2xl",
-      toast.tone === "error" ? "border-danger/40 bg-[#2a1216] text-danger" : toast.tone === "ok" ? "border-ok/30 bg-panel-2 text-ok" : "border-line bg-panel-2 text-fg",
+      toast.tone === "error" ? "border-danger/40 bg-red-50 text-danger" : toast.tone === "ok" ? "border-ok/30 bg-panel text-ok" : "border-line bg-panel text-fg",
     )}>
       {toast.message}
     </div>

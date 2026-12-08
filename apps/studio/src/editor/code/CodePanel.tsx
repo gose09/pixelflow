@@ -11,14 +11,14 @@ import { currentPage, useEditor } from "../store";
 
 const editorTheme = EditorView.theme(
   {
-    "&": { backgroundColor: "var(--color-panel)", color: "#d6d6e0" },
-    ".cm-gutters": { backgroundColor: "var(--color-panel)", borderRight: "1px solid var(--color-line)", color: "#5d5d68" },
-    ".cm-activeLine": { backgroundColor: "#ffffff06" },
-    ".cm-activeLineGutter": { backgroundColor: "#ffffff08" },
-    ".cm-cursor": { borderLeftColor: "var(--color-accent-2)" },
-    "&.cm-focused .cm-selectionBackground, .cm-selectionBackground": { backgroundColor: "#7b6cff40 !important" },
+    "&": { backgroundColor: "var(--color-panel)", color: "#1f2328" },
+    ".cm-gutters": { backgroundColor: "var(--color-panel-2)", borderRight: "1px solid var(--color-line)", color: "#9aa0ab" },
+    ".cm-activeLine": { backgroundColor: "#2563eb08" },
+    ".cm-activeLineGutter": { backgroundColor: "#2563eb10" },
+    ".cm-cursor": { borderLeftColor: "var(--color-accent)" },
+    "&.cm-focused .cm-selectionBackground, .cm-selectionBackground": { backgroundColor: "#2563eb26 !important" },
   },
-  { dark: true },
+  { dark: false },
 );
 
 export function CodePanel() {
@@ -85,7 +85,7 @@ export function CodePanel() {
           ref={ref}
           value={value}
           height="100%"
-          theme="dark"
+          theme="light"
           extensions={extensions}
           onChange={onChange}
           onFocus={() => useEditor.getState().set("codeFocused", true)}

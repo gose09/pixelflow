@@ -15,6 +15,7 @@ export default defineConfig({
     url: "http://127.0.0.1:3100",
     reuseExistingServer: false,
     timeout: 240_000,
-    env: { STUDIOFLOW_DATA_DIR: dataDir },
+    // No ambient key: the assistant shows its connection screen.
+    env: { STUDIOFLOW_DATA_DIR: dataDir, ANTHROPIC_API_KEY: "" },
   },
 });

@@ -7,7 +7,7 @@ type Variant = "ghost" | "subtle" | "primary" | "danger" | "outline";
 const variants: Record<Variant, string> = {
   ghost: "text-fg-2 hover:bg-panel-3 hover:text-fg",
   subtle: "bg-panel-3 text-fg hover:bg-line-strong",
-  primary: "bg-accent text-white hover:bg-accent-2 shadow-[0_0_0_1px_rgb(255_255_255/0.08)_inset]",
+  primary: "bg-accent text-white hover:bg-accent-2 shadow-sm",
   danger: "bg-danger/15 text-danger hover:bg-danger/25",
   outline: "border border-line-strong text-fg-2 hover:text-fg hover:border-muted",
 };
@@ -33,7 +33,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         size === "icon" && "size-7",
         size === "icon-sm" && "size-6",
         variants[variant],
-        active && "bg-accent-soft text-accent-2 hover:bg-accent-soft hover:text-accent-2",
+        active && "bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent",
         className,
       )}
       {...props}
@@ -57,9 +57,9 @@ export function Tip({ label, shortcut, side = "bottom", children }: { label: str
     <Tooltip.Root delayDuration={350}>
       <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
       <Tooltip.Portal>
-        <Tooltip.Content side={side} sideOffset={6} className="sf-pop z-50 flex items-center gap-2 rounded-md border border-line bg-panel-3 px-2 py-1 text-2xs text-fg shadow-xl">
+        <Tooltip.Content side={side} sideOffset={6} className="sf-pop z-50 flex items-center gap-2 rounded-md bg-navy px-2 py-1 text-2xs text-white shadow-xl">
           {label}
-          {shortcut && <kbd className="font-mono text-muted">{shortcut}</kbd>}
+          {shortcut && <kbd className="font-mono text-white/60">{shortcut}</kbd>}
         </Tooltip.Content>
       </Tooltip.Portal>
     </Tooltip.Root>

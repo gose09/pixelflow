@@ -80,7 +80,7 @@ export function Dashboard() {
           {projects?.map((p) => (
             <div key={p.id} className="group relative rounded-xl border border-line bg-panel transition-colors hover:border-line-strong">
               <Link href={`/editor/${p.id}`} className="block p-4" data-testid="project-card">
-                <div className="mb-4 flex aspect-[16/9] items-end rounded-lg bg-[radial-gradient(120%_120%_at_0%_0%,#2a2350_0%,#121215_60%)] p-3">
+                <div className="mb-4 flex aspect-[16/9] items-end rounded-lg bg-[radial-gradient(120%_120%_at_0%_0%,#dbe6ff_0%,#f6f7f9_65%)] p-3">
                   <span className="text-lg font-semibold tracking-tight text-fg/90">{p.name}</span>
                 </div>
                 <p className="truncate text-sm font-medium">{p.name}</p>
@@ -90,7 +90,7 @@ export function Dashboard() {
               <div className="absolute right-3 top-3">
                 <Menu>
                   <MenuTrigger asChild>
-                    <button type="button" aria-label={`Actions pour ${p.name}`} className="rounded-md bg-black/40 p-1 text-fg-2 opacity-0 hover:text-fg group-hover:opacity-100 data-[state=open]:opacity-100">
+                    <button type="button" aria-label={`Actions pour ${p.name}`} className="rounded-md bg-white/80 p-1 text-fg-2 shadow-sm opacity-0 hover:text-fg group-hover:opacity-100 data-[state=open]:opacity-100">
                       <MoreHorizontal className="size-4" />
                     </button>
                   </MenuTrigger>

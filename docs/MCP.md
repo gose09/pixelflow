@@ -5,8 +5,12 @@
 à tout client MCP — de lire un design et d'en implémenter / faire évoluer le code.
 
 ## Sécurité
-- **Lecture seule** : aucun outil ne modifie un projet ni n'écrit sur le disque (`export_project`
-  renvoie les fichiers dans la réponse).
+- **Écriture contrôlée** : les outils d'édition passent par les mêmes fonctions validées par Zod
+  que l'assistant de l'éditeur (`core/ai/tools.ts`). Avant chaque modification, une **version**
+  est créée (« Avant <outil> (Claude Code) ») et l'enregistrement est refusé si le projet a changé
+  entre-temps. `STUDIOFLOW_MCP_READONLY=1` retire tous les outils d'écriture.
+- L'éditeur ouvert détecte les modifications (sondage toutes les 2,5 s) et les affiche en direct ;
+  Ctrl+Z les annule.
 - **Aucun accès arbitraire au système de fichiers** : toutes les lectures passent par
   `ProjectRepository`, limité au dossier de données ; chaque id est validé (`ID_RE`).
 - Les erreurs attendues (projet inconnu, id invalide) sont renvoyées comme erreurs d'outil.
@@ -67,7 +71,18 @@ npx @modelcontextprotocol/inspector pnpm -s --dir /chemin/absolu/vers/pixelflow 
 | `export_project` | `projectId`, `format` = `nextjs` \| `json` | Fichiers texte du projet Next.js (+ liste des binaires) ou document JSON versionné |
 | `get_project_instructions` | `projectId` | Guide Markdown d'implémentation pour un agent |
 
-Tous les outils portent l'annotation `readOnlyHint: true`.
+Ces outils portent l'annotation `readOnlyHint: true`.
+
+### Outils d'édition (absents si `STUDIOFLOW_MCP_READONLY=1`)
+
+| Outil | Arguments | Effet |
+| --- | --- | --- |
+| `write_page` | `projectId`, `page`, `code` | Remplace le contenu ; code invalide ou hors périmètre rejeté sans modification |
+| `create_page` | `projectId`, `name`, `path?`, `code?`, `seoTitle?`, `seoDescription?` | Nouvelle page |
+| `update_page` | `projectId`, `page`, … | Nom, route, SEO |
+| `delete_page` | `projectId`, `page` | Supprime (jamais la dernière page) |
+| `add_section` | `projectId`, `page`, `block`, `position?` | Ajoute un bloc de la bibliothèque |
+| `set_design_tokens` | `projectId`, `colors?`, `fonts?` | Couleurs (hex) et polices |
 
 ## Ressources
 

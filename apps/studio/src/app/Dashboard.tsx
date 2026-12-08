@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, FileUp, Loader2, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, FileUp, Loader2, MonitorDown, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { TextInput } from "@/components/ui/field";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { Logo } from "@/editor/TopBar";
+import { DesktopUpdateButton } from "@/components/desktop/UpdateButton";
 import { AccountMenu } from "@/components/auth/AccountMenu";
 
 interface Summary { id: string; name: string; updatedAt: string; pageCount: number }
@@ -58,7 +59,11 @@ export function Dashboard() {
         <Logo className="size-6" />
         <span className="text-sm font-semibold tracking-tight">StudioFlow</span>
         <span className="rounded bg-panel-3 px-1.5 py-0.5 text-2xs text-muted">v0.2</span>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-2">
+          <DesktopUpdateButton />
+          <Link href="/telechargements" className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs text-fg-2 hover:bg-panel-3 hover:text-fg" data-testid="downloads-link">
+            <MonitorDown className="size-3.5" /> Application de bureau
+          </Link>
           <AccountMenu />
         </div>
       </header>

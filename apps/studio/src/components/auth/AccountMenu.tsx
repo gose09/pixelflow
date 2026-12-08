@@ -1,11 +1,12 @@
 "use client";
-import { KeyRound, Loader2, LogOut, ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
+import { KeyRound, Loader2, LogOut, MonitorDown, RefreshCw, Server, ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Select, TextInput } from "@/components/ui/field";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { initials, logout, useAuth, type Me } from "@/lib/auth-client";
+import { desktopBridge } from "@/lib/desktop-client";
 import { cn } from "@/lib/cn";
 
 export function Avatar({ name, color, size = 28, className }: { name: string; color: string; size?: number; className?: string }) {
@@ -26,6 +27,20 @@ export function AccountMenu({ dark }: { dark?: boolean }) {
   }, []);
   if (!status) return null;
   const me = status.user;
+  const bridge = desktopBridge();
+  const desktopItems = (
+    <>
+      <MenuSeparator />
+      {bridge ? (
+        <>
+          <MenuItem onSelect={() => void bridge.check()}><RefreshCw className="size-3" /> Rechercher des mises à jour</MenuItem>
+          <MenuItem onSelect={() => void bridge.changeServer()}><Server className="size-3" /> Changer de serveur</MenuItem>
+        </>
+      ) : (
+        <MenuItem onSelect={() => window.location.assign("/telechargements")}><MonitorDown className="size-3" /> Application de bureau</MenuItem>
+      )}
+    </>
+  );
   return (
     <>
       <Menu>
@@ -45,6 +60,7 @@ export function AccountMenu({ dark }: { dark?: boolean }) {
               <MenuSeparator />
               {me.role === "admin" && <MenuItem onSelect={() => setDialog("users")}><Users className="size-3" /> Utilisateurs</MenuItem>}
               <MenuItem onSelect={() => setDialog("password")}><KeyRound className="size-3" /> Changer mon mot de passe</MenuItem>
+              {desktopItems}
               <MenuSeparator />
               <MenuItem onSelect={() => void logout()}><LogOut className="size-3" /> Se déconnecter</MenuItem>
             </>
@@ -52,6 +68,7 @@ export function AccountMenu({ dark }: { dark?: boolean }) {
             <>
               <div className="max-w-60 px-2 py-1.5 text-2xs leading-relaxed text-muted">Mode local : pas de mot de passe. Crée un compte pour protéger StudioFlow et inviter d'autres personnes.</div>
               <MenuItem onSelect={() => window.location.assign("/setup")}><ShieldCheck className="size-3" /> Protéger par mot de passe</MenuItem>
+              {desktopItems}
             </>
           )}
         </MenuContent>

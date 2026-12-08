@@ -1,0 +1,61 @@
+# Construit l'application de bureau pour Windows, macOS et Linux.
+# Déclenchement : un tag « desktop-v1.2.3 » (git tag desktop-v1.2.3 && git push origin desktop-v1.2.3)
+# ou à la main depuis l'onglet Actions. Les fichiers sont dans les artefacts du run :
+# publie-les ensuite sur ton homelab (page « Application de bureau » ou scripts/publish-desktop.mjs).
+name: Application de bureau
+
+on:
+  push:
+    tags: ["desktop-v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version (ex. 1.2.3)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - run: npm ci
+      - name: Version
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          VERSION="${INPUT_VERSION:-${GITHUB_REF_NAME#desktop-v}}"
+          echo "Version $VERSION"
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+      - name: Construction
+        run: npx electron-builder --publish never
+        env:
+          # Pas de certificat de signature : construction non signée.
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studioflow-desktop-${{ matrix.os }}
+          path: |
+            apps/desktop/release/*.exe
+            apps/desktop/release/*.dmg
+            apps/desktop/release/*.zip
+            apps/desktop/release/*.AppImage
+            apps/desktop/release/*.deb
+            apps/desktop/release/*.blockmap
+            apps/desktop/release/latest*.yml
+          if-no-files-found: error

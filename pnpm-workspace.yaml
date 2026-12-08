@@ -1,5 +1,7 @@
 packages:
   - "apps/*"
+  # Electron app: installed on its own (npm install in apps/desktop), so the server and Docker never download Electron.
+  - "!apps/desktop"
   - "packages/*"
 onlyBuiltDependencies:
   - esbuild

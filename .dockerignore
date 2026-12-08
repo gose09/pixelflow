@@ -5,7 +5,6 @@
 **/*.tsbuildinfo
 .git
 .studioflow-data
-apps/desktop/dist
-apps/desktop/release
+apps/desktop
 .env
 .env.*

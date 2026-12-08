@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'" />
+  <title>StudioFlow — Connexion au serveur</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #18181b; background: #f4f6fb; }
+    .card { width: 420px; padding: 32px; background: #fff; border: 1px solid #e4e4e7; border-radius: 16px; box-shadow: 0 10px 30px rgba(15, 23, 42, .06); }
+    .logo { width: 40px; height: 40px; }
+    h1 { margin: 16px 0 4px; font-size: 20px; letter-spacing: -.01em; }
+    p { margin: 0; color: #71717a; font-size: 13px; }
+    label { display: block; margin-top: 20px; font-size: 12px; font-weight: 600; }
+    input { width: 100%; margin-top: 6px; height: 40px; padding: 0 12px; border: 1px solid #d4d4d8; border-radius: 8px; font: inherit; outline: none; }
+    input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); }
+    button { width: 100%; margin-top: 16px; height: 40px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: default; }
+    .error { margin-top: 12px; padding: 8px 10px; border-radius: 8px; background: #fef2f2; color: #b91c1c; font-size: 12px; }
+    .hint { margin-top: 16px; font-size: 11px; color: #a1a1aa; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <form class="card" id="form">
+    <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="2" y="2" width="20" height="20" rx="6" fill="url(#g)" />
+      <path d="M8 15.5c1 .9 2.3 1.4 3.9 1.4 2 0 3.3-.9 3.3-2.3 0-3.2-6.9-1.8-6.9-5.4 0-1.4 1.3-2.4 3.2-2.4 1.3 0 2.4.4 3.3 1.1" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" />
+      <defs><linearGradient id="g" x1="2" y1="2" x2="22" y2="22"><stop stop-color="#3b82f6" /><stop offset="1" stop-color="#1d4ed8" /></linearGradient></defs>
+    </svg>
+    <h1>Connexion au serveur</h1>
+    <p>Adresse de ton StudioFlow (homelab, Tailscale ou nom de domaine).</p>
+    <label for="server">Adresse du serveur</label>
+    <input id="server" placeholder="http://192.168.1.20:3000" autocomplete="url" autofocus required />
+    <div class="error" id="error" role="alert" hidden></div>
+    <button id="submit" type="submit">Se connecter</button>
+    <p class="hint" id="version"></p>
+  </form>
+  <script src="setup.js"></script>
+</body>
+</html>

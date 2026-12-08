@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Select, TextInput } from "@/components/ui/field";
 import type { Me } from "@/lib/auth-client";
 import { Avatar } from "./AccountMenu";
+import { InvitesManager } from "./InvitesManager";
 
 async function api(url: string, method: string, body?: unknown) {
   const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
@@ -43,6 +44,7 @@ export function UsersManager({ me }: { me: Me }) {
   };
   return (
     <div className="flex flex-col gap-5">
+      {admin && <InvitesManager />}
       {admin && (
         <form className="rounded-xl border border-line bg-panel p-4"
           onSubmit={async (e) => {
@@ -50,7 +52,7 @@ export function UsersManager({ me }: { me: Me }) {
             const who = form.username;
             if (await run(() => api("/api/users", "POST", form), `Compte « ${who} » créé : transmets-lui son identifiant et son mot de passe.`)) setForm(EMPTY);
           }}>
-          <p className="mb-3 flex items-center gap-1.5 text-sm font-semibold"><UserPlus className="size-4 text-accent" /> Créer un utilisateur</p>
+          <p className="mb-3 flex items-center gap-1.5 text-sm font-semibold"><UserPlus className="size-4 text-accent" /> Ou créer le compte toi-même</p>
           <div className="grid gap-2 sm:grid-cols-2">
             <TextInput className="h-9 text-sm" placeholder="Nom (ex. Marie Dupont)" aria-label="Nom" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} data-testid="user-name" />
             <TextInput className="h-9 text-sm" placeholder="Identifiant de connexion (ex. marie)" aria-label="Identifiant" autoComplete="off" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} data-testid="user-username" />

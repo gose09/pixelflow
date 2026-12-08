@@ -14,9 +14,9 @@ import { assetTokenAllows, authEnabled, cookieFromHeader, loadUsers, remoteAllow
 const LOOPBACK = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
 const PUBLIC_PAGES = new Set(["/login", "/setup"]);
-const PUBLIC_API = new Set(["/api/auth/login", "/api/auth/setup", "/api/auth/status", "/api/health"]);
-/** Static vendor scripts, the desktop update feed (read by the desktop app) and icons. */
-const PUBLIC_PREFIXES = ["/vendor/", "/api/desktop/updates/", "/icon", "/apple-icon"];
+const PUBLIC_API = new Set(["/api/auth/login", "/api/auth/setup", "/api/auth/status", "/api/auth/invite", "/api/health"]);
+/** Invitation pages, static vendor scripts, the desktop update feed (read by the desktop app) and icons. */
+const PUBLIC_PREFIXES = ["/invitation/", "/vendor/", "/api/desktop/updates/", "/icon", "/apple-icon"];
 const ASSET_RE = /^\/api\/projects\/([A-Za-z0-9_-]{1,64})\/assets\/[^/]+$/;
 
 /** Routes excluded from the proxy matcher: they must call `guard` first. */

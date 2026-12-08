@@ -381,3 +381,40 @@ test("code view and export in other languages (Vue, HTML + CSS…)", async ({ pa
   await p.getByTestId("code-target").selectOption("react-tailwind");
   await expect(code).toContainText("export default function");
 });
+
+test("click interactions: ready-made blocks and the Au clic panel, live in the preview", async ({ page: p }) => {
+  await newProject(p, "E2E Interactions");
+  await p.getByTestId("tab-add").click();
+  await p.getByTestId("tpl-tabs").click();
+  await p.getByTestId("tpl-button").click();
+  await p.getByTestId("tpl-paragraph").click();
+
+  // Wire the button to toggle the paragraph from the panel.
+  await p.locator("[data-sf-frame] button", { hasText: "Découvrir nos services" }).click();
+  await p.getByTestId("tab-interactions").click();
+  await p.getByTestId("click-action").selectOption("toggle");
+  const paragraph = await p.getByTestId("click-target").locator("option", { hasText: "Texte" }).last().getAttribute("value");
+  await p.getByTestId("click-target").selectOption(paragraph!);
+
+  await p.getByTestId("mode-code").click();
+  await expect(p.getByTestId("code-panel")).toContainText('data-sf-action="toggle" data-sf-target="text"');
+  await expect(p.getByTestId("code-panel")).toContainText('id="text" hidden');
+
+  await p.getByTestId("mode-preview").click();
+  const f = p.frameLocator('iframe[title="Aperçu de la page"]');
+  // Tabs: the second panel shows and the first hides.
+  await expect(f.getByText("Composez vos pages visuellement")).toBeVisible();
+  await expect(f.getByText("synchronisé avec le design")).toBeHidden();
+  await f.getByRole("button", { name: "Code", exact: true }).click();
+  await expect(f.getByText("synchronisé avec le design")).toBeVisible();
+  await expect(f.getByText("Composez vos pages visuellement")).toBeHidden();
+  await expect(f.getByRole("button", { name: "Code", exact: true })).toHaveAttribute("aria-selected", "true");
+  // Toggle wired in the panel.
+  const text = f.locator("#text");
+  await expect(text).toBeHidden();
+  await f.getByRole("button", { name: "Découvrir nos services" }).click();
+  await expect(text).toBeVisible();
+  await expect(f.getByRole("button", { name: "Découvrir nos services" })).toHaveAttribute("aria-expanded", "true");
+  await f.getByRole("button", { name: "Découvrir nos services" }).click();
+  await expect(text).toBeHidden();
+});

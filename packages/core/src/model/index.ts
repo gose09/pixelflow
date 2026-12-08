@@ -8,3 +8,4 @@ export * from "./migrate";
 export * from "./animations";
 export * from "./components";
 export * from "./libraries";
+export * from "./interactions";

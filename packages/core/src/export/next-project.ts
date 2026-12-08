@@ -9,6 +9,7 @@ import type { Page, Project } from "../model/schema";
 import { toComponentName } from "../security/sanitize";
 import { animationKeyframes, projectAnimationCss } from "../model/animations";
 import { exportProjectJson } from "./json";
+import { INTERACTIONS_JS, projectHasInteractions } from "../model/interactions";
 import { componentApis, componentFile, instanceRefs, usedRefs, type InstanceRefs } from "./react-components";
 
 export type FileContent = string | Uint8Array;
@@ -239,8 +240,10 @@ export async function exportNextProject(project: Project, options: ExportOptions
   files["app/globals.css"] = globalsCss(project);
 
   const home = project.pages.find((p) => p.isHome) ?? project.pages[0]!;
+  const interactive = projectHasInteractions(project);
+  if (interactive) files["public/sf-interactions.js"] = INTERACTIONS_JS;
   files["app/layout.tsx"] = `import type { Metadata } from "next";
-import "./globals.css";
+${interactive ? `import Script from "next/script";\n` : ""}import "./globals.css";
 
 export const metadata: Metadata = {
   title: ${jsxString(home.seo.title || project.name)},
@@ -250,7 +253,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang=${jsxString(project.settings.lang)}>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        {children}${interactive ? `\n        <Script src="/sf-interactions.js" strategy="afterInteractive" />` : ""}
+      </body>
     </html>
   );
 }

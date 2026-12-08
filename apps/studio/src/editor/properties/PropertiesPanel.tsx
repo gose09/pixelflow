@@ -1,6 +1,7 @@
 "use client";
 import {
-  ANIMATION_DIRECTIONS, ANIMATION_EASINGS, BUILTIN_ANIMATIONS, CATEGORY_LABELS, CLASS_RE, ICON_NAMES, TW_THEME, addAnimationDef, parseClassList,
+  ANIMATION_DIRECTIONS, ANIMATION_EASINGS, BUILTIN_ANIMATIONS, CATEGORY_LABELS, CLASS_RE, CLICK_ACTIONS, CLICK_ACTION_LABELS, ICON_NAMES, TW_THEME,
+  addAnimationDef, clickTargetNode, ensureElementId, isClickAction, parseClassList, type ClickAction,
   countInstances, renameNode, setAnimation, setProp, setStyle, setTag, staggerChildren, type Animation, type SFNode,
 } from "@studioflow/core";
 import {
@@ -104,6 +105,7 @@ export function PropertiesPanel({ section = "design" }: { section?: "design" | "
           </>
         ) : (
           <>
+            {nodes.length === 1 && <ClickSection node={node} />}
             {nodes.length === 1 ? <AnimationSection node={node} /> : <p className="p-4 text-2xs text-muted">Sélectionnez un seul élément pour régler son animation.</p>}
             <Section title="Survol et transitions">
               <p className="text-2xs leading-relaxed text-muted">
@@ -466,6 +468,73 @@ export function AnimationOptions() {
         </optgroup>
       )}
     </>
+  );
+}
+
+/** "Au clic": show / hide / toggle / tab another element (data-sf-action + data-sf-target). */
+function ClickSection({ node }: { node: SFNode }) {
+  const page = useEditor((s) => currentPage(s))!;
+  const s = useEditor.getState;
+  const action = isClickAction(node.props.clickAction) ? node.props.clickAction : undefined;
+  const target = clickTargetNode(page, node);
+  const candidates = Object.values(page.nodes).filter((n) => n.id !== node.id && n.id !== page.rootId);
+  const label = (n: SFNode) => {
+    const text = n.props.text ? ` « ${n.props.text.slice(0, 24)}${n.props.text.length > 24 ? "…" : ""} »` : "";
+    return `${n.name ?? TYPE_LABELS[n.type]}${n.name ? "" : text}${n.props.elementId ? ` (#${n.props.elementId})` : ""}`;
+  };
+  const setAction = (v: string) =>
+    s().commit("Interaction", (_p, pg) => {
+      setProp(pg, node.id, "clickAction", v || undefined);
+      if (!v) setProp(pg, node.id, "clickTarget", undefined);
+    });
+  const setTarget = (targetId: string) => {
+    let hidden = false;
+    s().commit("Interaction", (_p, pg) => {
+      if (!targetId) return setProp(pg, node.id, "clickTarget", undefined);
+      setProp(pg, node.id, "clickTarget", ensureElementId(pg, targetId));
+      // A menu or a detail opened by a click usually starts hidden.
+      const t = pg.nodes[targetId]!;
+      if ((action === "toggle" || action === "show") && t.props.hidden === undefined) {
+        t.props.hidden = "true";
+        hidden = true;
+      }
+    });
+    if (hidden) s().notify("L'élément ciblé est masqué au chargement (modifiable dans ses interactions)", "ok");
+  };
+  return (
+    <Section key={node.id} title="Au clic" defaultOpen
+      actions={<MousePointer2 className="size-3 text-muted" />}>
+      <Row label="Action">
+        <Select aria-label="Action au clic" value={action ?? ""} onChange={(e) => setAction(e.target.value)} data-testid="click-action">
+          <option value="">Aucune</option>
+          {CLICK_ACTIONS.map((a: ClickAction) => <option key={a} value={a}>{CLICK_ACTION_LABELS[a]}</option>)}
+        </Select>
+      </Row>
+      {action && (
+        <Row label="Cible">
+          <Select aria-label="Élément ciblé" value={target?.id ?? ""} onChange={(e) => setTarget(e.target.value)} data-testid="click-target">
+            <option value="">Choisir un élément…</option>
+            {node.props.clickTarget && !target && <option value="" disabled>#{node.props.clickTarget} (introuvable)</option>}
+            {candidates.map((n) => <option key={n.id} value={n.id}>{label(n)}</option>)}
+          </Select>
+          {target && (
+            <Button size="icon" title="Sélectionner la cible" aria-label="Sélectionner la cible" onClick={() => s().select([target.id])}>
+              <ArrowRight className="size-3" />
+            </Button>
+          )}
+        </Row>
+      )}
+      <Row label="Au chargement">
+        <Segmented value={node.props.hidden === "true" ? "hidden" : "visible"}
+          options={[{ value: "visible", label: "Visible" }, { value: "hidden", label: "Masqué" }]}
+          onChange={(v) => s().commit("Masqué au chargement", (_p, pg) => setProp(pg, node.id, "hidden", v === "hidden" ? "true" : undefined))} />
+      </Row>
+      <p className="text-2xs leading-relaxed text-muted">
+        {action === "tab"
+          ? "Onglet : la cible s'affiche et ses éléments voisins (les autres panneaux) se masquent."
+          : "Les éléments masqués restent visibles sur le canvas (pointillés orange) pour pouvoir les modifier. Essayez dans l'aperçu."}
+      </p>
+    </Section>
   );
 }
 

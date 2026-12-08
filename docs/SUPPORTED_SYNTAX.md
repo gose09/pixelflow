@@ -47,7 +47,8 @@ export default function HomePage() {
 | `form` | form | `action` |
 | `input` / `textarea` / `label` | input / textarea / label | `type name placeholder required` / `name placeholder rows` / `htmlFor` |
 
-Sur tous les éléments : `className` (chaîne littérale), `id`, `title`, `role`, `aria-label`.
+Sur tous les éléments : `className` (chaîne littérale), `id`, `title`, `role`, `aria-label`, `hidden` (masqué au chargement)
+et les interactions au clic `data-sf-action` (`toggle`, `show`, `hide`, `tab`) + `data-sf-target` (id HTML de la cible).
 Les attributs générés automatiquement (`rel` sur `target="_blank"`, `type="button"`, `alt=""`, `aria-hidden`) sont acceptés.
 
 Les éléments de texte (`h1`, `p`, `span`…) contiennent **uniquement du texte** : du texte riche

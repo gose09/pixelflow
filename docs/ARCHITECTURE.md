@@ -276,3 +276,11 @@ c'est le seul format ré-analysé vers le modèle. Les autres sont des projectio
 - `codegen/css.ts` : styles du modèle ⟶ CSS pur, avec la même sémantique que les classes Tailwind
   (tokens en variables CSS, `:hover`, `@media (width < N px)` desktop-first, animations, interligne conservé).
 - Chaque export a été construit (`npm install && npm run build`) et comparé visuellement au rendu React + Tailwind.
+
+## Interactions au clic
+
+`model/interactions.ts` : un élément porte `props.clickAction` (`toggle`, `show`, `hide`, `tab`) et `props.clickTarget`
+(l'id HTML de la cible, créé depuis le nom du calque par `ensureElementId`) ; `props.hidden` masque un élément au chargement.
+Ce sont de simples attributs (`data-sf-action`, `data-sf-target`, `hidden`) : le code React reste déclaratif et ré-analysable.
+Un script commun (`INTERACTIONS_JS`, délégation de clic + `aria-expanded` / `aria-selected`) est ajouté à l'aperçu et à
+chaque export qui en a besoin. Sur le canvas, les éléments masqués restent visibles (pointillés orange) pour rester éditables.

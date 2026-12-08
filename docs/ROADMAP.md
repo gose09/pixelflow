@@ -28,7 +28,7 @@ bureau avec mises à jour, tests unitaires/intégration/E2E. Détails : [README]
 | Librairies npm dans le code des pages | ❌ | Seuls React, Tailwind et lucide-react sont pris en charge par la synchronisation design ⇄ code |
 | Optimisation d'images (redimensionnement, conversion WebP) | ❌ | Les fichiers sont exportés tels quels |
 | Thème clair de l'éditeur | ❌ | |
-| Interactions au clic (ouvrir/fermer, onglets, menu mobile) | ❌ | Nécessite du JavaScript client : prévu via un petit composant `"use client"` généré |
+| Interactions au clic | ⚠️ partiel | Afficher, masquer, basculer, onglets (`data-sf-action`/`data-sf-target` + `hidden`, petit script commun à tous les langages). Pas encore : états visuels de l'élément cliqué (onglet actif stylé, chevron qui pivote) éditables visuellement, ni de modales avec fond |
 | Animations 3D (rotateX/Y, perspective) et couleurs animées | ❌ | Les timelines couvrent opacité, déplacement, échelle, rotation, flou |
 | Édition du code en Vue / Svelte / Astro / HTML | ❌ | Ces langages sont générés à sens unique (lecture seule) ; seul React + Tailwind est ré-analysé vers le design |
 | Composants dans les langages autres que React | ⚠️ partiel | Les composants liés et sections nommées sont écrits en ligne dans chaque page (pas de fichiers `.vue`/`.svelte` séparés) ; les pages en code React personnalisé n'existent qu'en React + Tailwind |

@@ -89,6 +89,7 @@ button { cursor: pointer; }
 ol, ul { list-style: none; }
 hr { height: 0; color: inherit; border-top-width: 1px; }
 textarea { resize: vertical; }
+[hidden]:where(:not([hidden="until-found"])) { display: none !important; }
 input::placeholder, textarea::placeholder { opacity: 1; color: color-mix(in oklab, currentColor 50%, transparent); }`;
 
 /** Design tokens as CSS variables. */

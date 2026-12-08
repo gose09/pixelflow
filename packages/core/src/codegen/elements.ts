@@ -64,4 +64,8 @@ export const COMMON_ATTRS: AttrSpec[] = [
   { prop: "title", attr: "title", kind: "string" },
   { prop: "role", attr: "role", kind: "string" },
   { prop: "ariaLabel", attr: "aria-label", kind: "string" },
+  // Click interactions (model/interactions.ts): hidden at load, action and target element id.
+  { prop: "hidden", attr: "hidden", kind: "boolean" },
+  { prop: "clickAction", attr: "data-sf-action", kind: "string" },
+  { prop: "clickTarget", attr: "data-sf-target", kind: "string" },
 ];

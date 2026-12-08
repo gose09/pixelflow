@@ -11,6 +11,7 @@ import {
   svelteFilePath, sveltePage, tailwindEntryCss, targetInfo, vueFilePath, vuePage, type CodeTarget,
 } from "../codegen/targets";
 import { animationKeyframes } from "../model/animations";
+import { INTERACTIONS_JS, projectHasInteractions } from "../model/interactions";
 import type { Project } from "../model/schema";
 import { exportProjectJson } from "./json";
 import { collectAssets, exportNextProject, projectSlug, type ExportOptions, type ExportResult, type FileMap } from "./next-project";
@@ -97,6 +98,7 @@ async function exportHtml(project: Project, styling: "tailwind" | "css", options
     }
   }
   files["styles/site.css"] = htmlSiteCss(project, styling);
+  if (projectHasInteractions(project)) files["scripts/interactions.js"] = INTERACTIONS_JS;
   files["README.md"] = readme(project, styling === "css" ? "html-css" : "html-tailwind",
     `Aucune installation : ouvrir \`index.html\` dans un navigateur. Pour un vrai serveur local :\n\n\`\`\`bash\nnpx serve .\n\`\`\`` +
       (styling === "tailwind"
@@ -139,8 +141,10 @@ async function exportReactCss(project: Project, options: ExportOptions, warns: s
   files[".gitignore"] = `node_modules\n.next\nout\nnext-env.d.ts\n*.tsbuildinfo\n.env*\n`;
   files["app/globals.css"] = siteCss(project, "/assets/");
   const home = project.pages.find((p) => p.isHome) ?? project.pages[0]!;
+  const interactive = projectHasInteractions(project);
+  if (interactive) files["public/sf-interactions.js"] = INTERACTIONS_JS;
   files["app/layout.tsx"] = `import type { Metadata } from "next";
-import "./globals.css";
+${interactive ? `import Script from "next/script";\n` : ""}import "./globals.css";
 
 export const metadata: Metadata = {
   title: ${jsxString(home.seo.title || project.name)},
@@ -150,7 +154,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang=${jsxString(project.settings.lang)}>
-      <body>{children}</body>
+      <body>
+        {children}${interactive ? `\n        <Script src="/sf-interactions.js" strategy="afterInteractive" />` : ""}
+      </body>
     </html>
   );
 }
@@ -203,11 +209,13 @@ export default defineConfig({
   </body>
 </html>
 `;
+  const interactive = projectHasInteractions(project);
+  if (interactive) files["src/interactions.js"] = INTERACTIONS_JS;
   files["src/main.js"] = `import { createApp } from "vue";
 import App from "./App.vue";
 import { router } from "./router.js";
 import "./style.css";
-
+${interactive ? `import "./interactions.js";\n` : ""}
 createApp(App).use(router).mount("#app");
 `;
   files["src/App.vue"] = `<template>\n  <RouterView />\n</template>\n`;
@@ -293,7 +301,9 @@ export default defineConfig({
 </html>
 `;
   files["src/app.css"] = tailwindEntryCss(project, { importTailwind: true, assetPrefix: "/assets/" });
-  files["src/routes/+layout.svelte"] = `<script>\n  import "../app.css";\n\n  let { children } = $props();\n</script>\n\n{@render children()}\n`;
+  const interactive = projectHasInteractions(project);
+  if (interactive) files["src/lib/interactions.js"] = INTERACTIONS_JS;
+  files["src/routes/+layout.svelte"] = `<script>\n  import "../app.css";\n${interactive ? `  import "$lib/interactions.js";\n` : ""}\n  let { children } = $props();\n</script>\n\n{@render children()}\n`;
   files["src/routes/+layout.js"] = `// Site statique : chaque page est pré-rendue en HTML.\nexport const prerender = true;\n`;
   for (const page of project.pages) files[svelteFilePath(page)] = sveltePage(project, page);
   files["README.md"] = readme(project, "svelte", NPM_START(5173) + "\n\nLe build produit un site statique dans `build/`.", [
@@ -324,6 +334,8 @@ export default defineConfig({
   files["tsconfig.json"] = json({ extends: "astro/tsconfigs/strict", include: [".astro/types.d.ts", "**/*"], exclude: ["dist"] });
   files[".gitignore"] = `node_modules\ndist\n.astro\n`;
   files["src/styles/global.css"] = tailwindEntryCss(project, { importTailwind: true, assetPrefix: "/assets/" });
+  const interactive = projectHasInteractions(project);
+  if (interactive) files["src/scripts/interactions.js"] = INTERACTIONS_JS;
   files["src/layouts/Layout.astro"] = `---
 import "../styles/global.css";
 
@@ -346,7 +358,7 @@ const { title, description, image } = Astro.props;
     {image && <meta property="og:image" content={image} />}
   </head>
   <body class="antialiased">
-    <slot />
+    <slot />${interactive ? `\n    <script>\n      import "../scripts/interactions.js";\n    </script>` : ""}
   </body>
 </html>
 `;

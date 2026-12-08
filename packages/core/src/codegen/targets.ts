@@ -4,6 +4,7 @@
  * Linked components and named sections are rendered inline outside React.
  */
 import { keyframesRule, animationKeyframes, projectAnimationCss } from "../model/animations";
+import { INTERACTIONS_JS, pageHasInteractions } from "../model/interactions";
 import type { Page, Project, SFNode } from "../model/schema";
 import { nodeClasses } from "../tailwind/node-classes";
 import { createClassNamer, cssThemeContext, fontFacesCss, hasCss, nodeCssRules, siteCss } from "./css";
@@ -177,6 +178,7 @@ export function htmlPage(project: P, page: Page, styling: "tailwind" | "css", pa
     `    <meta name="viewport" content="width=device-width, initial-scale=1" />`,
     ...headTags(project, page, "    ", resolve),
     `    <link rel="stylesheet" href="${up}styles/site.css" />`,
+    ...(!page.codeOverride && pageHasInteractions(page) ? [`    <script src="${up}scripts/interactions.js" defer></script>`] : []),
     ...(styling === "tailwind"
       ? [
           `    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>`,
@@ -319,8 +321,22 @@ export function astroFilePath(page: Page): string {
 
 /* --------------------------------------------------------- code view */
 
+/** Extra file shown in the code view when the page uses click interactions. */
+export function interactionsFile(page: Page, target: CodeTarget): CodeFile[] {
+  if (page.codeOverride || !pageHasInteractions(page)) return [];
+  const path = {
+    "react-tailwind": "public/sf-interactions.js", "react-css": "public/sf-interactions.js", "html-tailwind": "scripts/interactions.js",
+    "html-css": "scripts/interactions.js", vue: "src/interactions.js", svelte: "src/lib/interactions.js", astro: "src/scripts/interactions.js",
+  }[target];
+  return [{ path, language: "js", code: INTERACTIONS_JS }];
+}
+
 /** Files shown in the code view for one page in the chosen language. */
 export function generatePageFiles(project: P, page: Page, target: CodeTarget): CodeFile[] {
+  return [...pageFiles(project, page, target), ...interactionsFile(page, target)];
+}
+
+function pageFiles(project: P, page: Page, target: CodeTarget): CodeFile[] {
   switch (target) {
     case "react-tailwind": {
       const dir = routeSlug(page) ? `app/${routeSlug(page)}` : "app";

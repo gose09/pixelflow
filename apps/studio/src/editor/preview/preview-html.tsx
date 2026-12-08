@@ -1,6 +1,6 @@
 "use client";
 import {
-  projectAnimationCss, TEXT_OR_CHILDREN_TYPES, TEXT_TYPES, elementTag, nodeClasses, sanitizeUrl, type Page, type Project, type SFNode,
+  INTERACTIONS_JS, projectAnimationCss, TEXT_OR_CHILDREN_TYPES, TEXT_TYPES, elementTag, nodeClasses, sanitizeUrl, type Page, type Project, type SFNode,
 } from "@studioflow/core";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -18,7 +18,8 @@ function toReact(project: Project, page: Page, id: string, origin: string): Reac
   const url = (v?: string) => (v ? origin + (assetUrl(project.id, sanitizeUrl(v)) ?? "") : undefined);
   const abs = (v?: string) => (v?.startsWith("/assets/") ? url(v) : v ? sanitizeUrl(v) : undefined);
   const key = id;
-  const common: Record<string, unknown> = { key, className, id: n.props.elementId, title: n.props.title, role: n.props.role, "aria-label": n.props.ariaLabel };
+  const common: Record<string, unknown> = { key, className, id: n.props.elementId, title: n.props.title, role: n.props.role, "aria-label": n.props.ariaLabel,
+    hidden: n.props.hidden === "true" || undefined, "data-sf-action": n.props.clickAction, "data-sf-target": n.props.clickTarget };
   switch (n.type) {
     case "image": return createElement("img", { ...common, src: abs(n.props.src), alt: n.props.alt ?? "", loading: n.props.loading });
     case "video": return createElement("video", { ...common, src: abs(n.props.src), poster: abs(n.props.poster), controls: n.props.controls === "true", autoPlay: n.props.autoPlay === "true", muted: n.props.muted === "true" || n.props.autoPlay === "true", loop: n.props.loop === "true", playsInline: true });
@@ -48,7 +49,8 @@ export function buildPreviewHtml(project: Project, page: Page, origin: string): 
   const fonts = project.assets.filter((a) => a.kind === "font")
     .map((a) => `@font-face { font-family: ${JSON.stringify(a.name)}; src: url("${origin}${assetUrl(project.id, `/assets/${a.fileName}`)}"); }`).join("\n");
   // The iframe has an opaque origin (sandbox without allow-same-origin): the only script is the
-  // locally served Tailwind compiler; internal links are intercepted and reported to the editor.
+  // locally served Tailwind compiler and StudioFlow's own interactions runtime; internal links are
+  // intercepted and reported to the editor.
   return `<!doctype html><html lang="${project.settings.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(page.seo.title || page.name)}</title>
 <script src="${origin}/vendor/tailwind"></script>
@@ -58,6 +60,7 @@ ${projectAnimationCss(project)}</style>
 <style>body{margin:0;-webkit-font-smoothing:antialiased}</style>
 </head><body>${body}
 <script>document.addEventListener("click",function(e){var a=e.target.closest("a");if(!a)return;var h=a.getAttribute("href")||"";if(h.indexOf("#route:")===0){e.preventDefault();parent.postMessage({type:"sf-navigate",path:h.slice(7)},"*");}else if(h.charAt(0)!=="#"){e.preventDefault();}});document.addEventListener("submit",function(e){e.preventDefault();});</script>
+<script>${INTERACTIONS_JS}</script>
 </body></html>`;
 }
 

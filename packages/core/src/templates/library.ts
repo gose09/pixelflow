@@ -193,6 +193,58 @@ const faq = (): Spec => section("FAQ", {}, [
   ], { maxWidth: "3xl" }),
 ]);
 
+/** Short random suffix: HTML ids stay unique when a block is inserted several times. */
+const uid = () => Math.random().toString(36).slice(2, 6);
+
+const accordionItem = (q: string, a: string): Spec => {
+  const id = `reponse-${uid()}`;
+  return {
+    type: "container", s: { borderBottomWidth: "1px", borderColor: "zinc-200" },
+    children: [
+      { type: "button", name: "Question", props: { clickAction: "toggle", clickTarget: id },
+        s: { ...flexRow("16px"), justifyContent: "space-between", width: "full", ...py("20px"), textAlign: "left", fontWeight: "semibold", cursor: "pointer" },
+        children: [{ type: "text", tag: "span", text: q }, icon("ChevronDown", { color: "zinc-500", flex: "none" })] },
+      { type: "text", tag: "p", name: "Réponse", text: a, props: { elementId: id, hidden: "true" },
+        s: { paddingBottom: "20px", fontSize: "sm", lineHeight: "relaxed", ...muted } },
+    ],
+  };
+};
+
+const accordion = (): Spec => section("Accordéon", {}, [
+  inner([
+    heading("Questions fréquentes", 2, { fontSize: "3xl", fontWeight: "bold", letterSpacing: "tight", marginBottom: "16px" }),
+    accordionItem("Puis-je exporter mon site ?", "Oui : React, Vue, Svelte, Astro, HTML… ou en JSON structuré."),
+    accordionItem("Le code est-il modifiable ?", "Oui. Le code généré est standard et lisible, vous pouvez l'éditer librement."),
+    accordionItem("Faut-il savoir coder ?", "Non. Tout se fait visuellement, le code est disponible quand vous en avez besoin."),
+  ], { maxWidth: "3xl" }),
+]);
+
+const tabs = (): Spec => {
+  const key = uid();
+  const items = [
+    ["Design", "Composez vos pages visuellement : blocs, styles, tailles d'écran et animations."],
+    ["Code", "Le code React + Tailwind est synchronisé avec le design, dans les deux sens."],
+    ["Export", "Téléchargez un projet prêt à lancer dans le langage de votre choix."],
+  ] as const;
+  const tabButton = (label: string, i: number): Spec => ({
+    type: "button", text: label, props: { clickAction: "tab", clickTarget: `onglet-${key}-${i + 1}` },
+    s: { borderRadius: "lg", ...px("16px", "8px"), fontSize: "sm", fontWeight: "medium", backgroundColor: "white", cursor: "pointer" },
+    hover: { backgroundColor: "zinc-50" },
+  });
+  const panel = ([title, text]: readonly [string, string], i: number): Spec => ({
+    type: "container", name: `Panneau ${title}`, props: { elementId: `onglet-${key}-${i + 1}`, role: "tabpanel", ...(i ? { hidden: "true" } : {}) },
+    s: { ...flexCol("8px"), ...pad("24px"), borderRadius: "xl", borderWidth: "1px", borderColor: "zinc-200", backgroundColor: "white" },
+    children: [heading(title, 3, { fontSize: "xl", fontWeight: "semibold" }), paragraph(text, muted)],
+  });
+  return section("Onglets", { backgroundColor: "zinc-50" }, [
+    inner([
+      heading("Tout en un seul outil", 2, { fontSize: "3xl", fontWeight: "bold", letterSpacing: "tight" }),
+      { type: "container", name: "Onglets", props: { role: "tablist" }, s: { ...flexRow("8px"), flexWrap: "wrap" }, children: items.map((it, i) => tabButton(it[0], i)) },
+      { type: "container", name: "Panneaux", children: items.map(panel) },
+    ], { ...flexCol("20px"), maxWidth: "3xl" }),
+  ]);
+};
+
 const field = (label: string, name: string, type: string, placeholder: string): Spec => ({
   type: "container", s: flexCol("6px"),
   children: [
@@ -310,6 +362,8 @@ const blocks: TemplateEntry[] = [
   { id: "pricing", label: "Tarifs", category: "commerce", description: "Trois offres, une mise en avant", create: () => build(pricing()) },
   { id: "testimonials", label: "Témoignages", category: "content", description: "Trois citations", create: () => build(testimonials()) },
   { id: "faq", label: "FAQ", category: "content", description: "Questions & réponses", create: () => build(faq()) },
+  { id: "accordion", label: "Accordéon", category: "content", description: "Questions qui s'ouvrent au clic", create: () => build(accordion()) },
+  { id: "tabs", label: "Onglets", category: "content", description: "Panneaux qui changent au clic", create: () => build(tabs()) },
   { id: "contact", label: "Formulaire de contact", category: "forms", description: "Nom, e-mail, message", create: () => build(contact()) },
   { id: "newsletter", label: "Newsletter", category: "forms", description: "Bandeau d'inscription e-mail", create: () => build(newsletter()) },
   { id: "gallery", label: "Galerie", category: "content", description: "Grille d'images responsive", create: () => build(gallery()) },

@@ -24,6 +24,11 @@ export const NodeView = memo(function NodeView({ id }: { id: string }) {
     style.outline = "1px dashed rgb(123 108 255 / 0.45)";
     style.outlineOffset = -1;
   }
+  if (node.props.hidden === "true") {
+    // Hidden at load in the site: kept visible on the canvas so it can be edited.
+    style.outline = "1.5px dashed rgb(245 158 11 / 0.8)";
+    style.outlineOffset = -1;
+  }
   const common = { "data-sf-id": id, "data-sf-type": node.type, style } as Record<string, unknown>;
   const tag = elementTag(node);
 

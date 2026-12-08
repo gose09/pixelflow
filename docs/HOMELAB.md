@@ -1,0 +1,79 @@
+# StudioFlow sur un homelab
+
+StudioFlow tourne dans un seul conteneur Docker. Toutes les données (projets, images, versions,
+comptes, clé Claude, versions de l'application de bureau) vivent dans le volume `/data`.
+
+## Installation
+
+Prérequis : Docker + Docker Compose, et `git`.
+
+```bash
+git clone https://github.com/gose09/pixelflow.git studioflow
+cd studioflow
+docker compose up -d --build
+```
+
+La première construction prend quelques minutes. Ensuite :
+
+1. Récupérez le **code d'installation** affiché au démarrage :
+   ```bash
+   docker compose logs studioflow | grep "Code d'installation"
+   ```
+2. Ouvrez `http://<ip-du-homelab>:3000` : vous êtes redirigé vers **Créer le compte administrateur**.
+   Saisissez votre nom, identifiant, mot de passe (8 caractères min.) et le code.
+3. Ajoutez d'autres personnes depuis le menu du compte → **Utilisateurs** (rôle *Éditeur* ou *Administrateur*).
+
+Le code d'installation ne sert qu'une fois : il est supprimé dès que le premier compte existe.
+
+## Mettre à jour
+
+```bash
+./scripts/update.sh
+```
+
+Le script fait `git pull`, reconstruit l'image avec le numéro de version (commit), redémarre le
+conteneur et nettoie les anciennes images. Les données du volume sont conservées.
+La version en cours est visible sur `http://<homelab>:3000/api/health`.
+
+## Clé Claude
+
+Soit depuis l'interface (**Assistant → Connecter Claude**, réservé aux administrateurs), soit via
+l'environnement : décommentez `ANTHROPIC_API_KEY` dans `docker-compose.yml` (ou placez-la dans un
+fichier `.env` à côté : `ANTHROPIC_API_KEY=sk-ant-…`). La clé ne quitte jamais le serveur.
+
+## Accès depuis l'extérieur
+
+Ne publiez pas le port 3000 directement sur Internet. Deux options simples :
+
+- **Tailscale** (recommandé) : installez Tailscale sur le homelab et vos appareils, puis ouvrez
+  `http://<nom-tailscale>:3000`. Rien à ouvrir sur la box.
+- **Reverse proxy HTTPS** (Caddy, Traefik, Nginx Proxy Manager) devant le port 3000. Le proxy doit
+  transmettre `Host` et `X-Forwarded-Proto` ; le cookie de session passe alors en `Secure`.
+  Exemple Caddy :
+  ```
+  studio.mondomaine.fr {
+    reverse_proxy 127.0.0.1:3000
+  }
+  ```
+  Le flux de présence (curseurs en direct) utilise des Server-Sent Events : désactivez la mise en
+  tampon si votre proxy en fait (Nginx : `proxy_buffering off;` sur `/api/projects/`).
+
+## Sauvegarde
+
+```bash
+docker run --rm -v studioflow_studioflow-data:/data -v "$PWD":/backup busybox \
+  tar czf /backup/studioflow-$(date +%F).tar.gz -C /data .
+```
+
+Restauration : même commande avec `tar xzf` vers un volume vide. Chaque projet a en plus son
+historique de versions intégré (menu **Versions** dans l'éditeur).
+
+## Variables utiles
+
+| Variable | Rôle |
+| --- | --- |
+| `STUDIOFLOW_ALLOW_REMOTE=1` | Accepte les connexions réseau (obligatoire en conteneur, active les comptes). |
+| `STUDIOFLOW_DATA_DIR` | Dossier des données (`/data` dans l'image). |
+| `STUDIOFLOW_SESSION_SECRET` | Secret des cookies de session (sinon généré dans `/data/settings`). |
+| `ANTHROPIC_API_KEY` | Clé Claude côté serveur (facultatif). |
+| `STUDIOFLOW_VERSION` | Numéro affiché par `/api/health` (posé par `scripts/update.sh`). |

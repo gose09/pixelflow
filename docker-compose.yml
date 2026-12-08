@@ -1,0 +1,25 @@
+# StudioFlow sur un homelab : docker compose up -d --build
+# Mise à jour : ./scripts/update.sh   (git pull + reconstruction + redémarrage)
+name: studioflow
+
+services:
+  studioflow:
+    build:
+      context: .
+      args:
+        STUDIOFLOW_VERSION: ${STUDIOFLOW_VERSION:-dev}
+    image: studioflow:latest
+    container_name: studioflow
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      # Projets, assets, versions, comptes, clé Claude, versions de l'app de bureau.
+      - studioflow-data:/data
+    environment:
+      STUDIOFLOW_ALLOW_REMOTE: "1"
+      # Facultatif : clé Claude fournie par l'environnement plutôt que depuis l'interface.
+      # ANTHROPIC_API_KEY: sk-ant-...
+
+volumes:
+  studioflow-data:

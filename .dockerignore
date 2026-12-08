@@ -1,0 +1,11 @@
+**/node_modules
+**/.next
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
+.git
+.studioflow-data
+apps/desktop/dist
+apps/desktop/release
+.env
+.env.*

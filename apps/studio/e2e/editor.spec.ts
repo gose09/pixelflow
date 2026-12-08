@@ -277,3 +277,30 @@ test("linked components: shared styles, own texts, variants, detach", async ({ p
   await buttons.nth(0).click();
   await expect(p.getByTestId("component-section")).toContainText("1 copie liée");
 });
+
+test("design critique lists issues and sends fixes in build mode", async ({ page: p }) => {
+  const modes: Array<{ mode: string; message: string }> = [];
+  await p.route("**/api/ai/config", (r) => r.fulfill({ json: { configured: true, source: "file", hint: "sk-…abcd", model: "m", mcpCommand: "x" } }));
+  await p.route("**/api/ai/chat", async (r) => {
+    const body = JSON.parse(r.request().postData() ?? "{}");
+    modes.push({ mode: body.mode, message: body.message ?? "" });
+    const issues = [
+      { priorite: "haute", page: "Home", titre: "Contraste insuffisant", detail: "Gris clair sur blanc.", correction: "Utiliser la couleur primaire." },
+      { priorite: "basse", page: "Home", titre: "Footer serré", detail: "Peu d'espace.", correction: "Augmenter le padding." },
+    ];
+    const text = body.mode === "critique" ? `**Bilan** correct.\n\n\`\`\`critique\n${JSON.stringify(issues)}\n\`\`\`` : "Corrigé.";
+    const lines = [{ type: "text", text }, { type: "done", history: [] }].map((l) => JSON.stringify(l)).join("\n");
+    await r.fulfill({ body: `${lines}\n`, headers: { "content-type": "application/x-ndjson" } });
+  });
+  await newProject(p, "E2E Critique");
+  await p.getByTestId("tab-assistant").click();
+  await p.getByTestId("critique-page").click();
+  await expect(p.getByTestId("critique-issue")).toHaveCount(2);
+  await expect(p.getByTestId("chat-log")).not.toContainText("```");
+  await p.getByTestId("critique-fix-all").click();
+  await expect(p.getByText("Corrigé.")).toBeVisible();
+  expect(modes.map((m) => m.mode)).toEqual(["critique", "build"]);
+  expect(modes[0]!.message).toContain("page « Home »");
+  expect(modes[1]!.message).toContain("Contraste insuffisant");
+  expect(modes[1]!.message).not.toContain("Footer serré");
+});

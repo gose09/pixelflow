@@ -41,6 +41,9 @@ const TOOLS: BetaToolUnion[] = [
   VIEW_PAGE,
 ];
 
+/** Tools allowed in critique mode: Claude observes, never edits. */
+const READ_ONLY_TOOLS = new Set(["list_pages", "read_page", "view_page"]);
+
 const zImage = z.object({
   media_type: z.enum(["image/png", "image/jpeg", "image/webp", "image/gif"]),
   // ≤ 5 Mo once decoded (API limit per image).
@@ -56,6 +59,8 @@ const zBody = z
     /** Conversation so far, exactly as returned by previous calls (thinking blocks included). */
     history: z.array(z.record(z.string(), z.unknown())).max(400).default([]),
     message: z.string().trim().min(1).max(20_000).optional(),
+    /** "critique": design review, read-only tools only. */
+    mode: z.enum(["build", "critique"]).default("build"),
     /** Reference images joined to the message (screenshot of a site, mockup…). */
     attachments: z.array(zImage).max(8).default([]),
     /** Continue a turn paused for screenshots taken by the editor. */
@@ -223,6 +228,11 @@ export async function POST(req: Request) {
                   results.push({ type: "tool_result", tool_use_id: use.id, content: text, is_error: true });
                   send({ type: "tool", name: use.name, ok: false, summary: text.slice(0, 300) });
                 }
+                continue;
+              }
+              if (body.mode === "critique" && !READ_ONLY_TOOLS.has(use.name)) {
+                const text = "Mode critique : aucune modification. Termine ta critique ; l'utilisateur choisira ce qu'il faut corriger.";
+                results.push({ type: "tool_result", tool_use_id: use.id, content: text, is_error: true });
                 continue;
               }
               const draft = structuredClone(project);

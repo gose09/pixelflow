@@ -6,6 +6,8 @@ export interface ChatMessage {
   id: number;
   role: "user" | "assistant";
   text: string;
+  /** Short text shown instead of `text` in the user bubble (e.g. a design review request). */
+  label?: string;
   /** Joined reference images (data URLs, previews only). */
   images?: string[];
   tools: ToolNote[];

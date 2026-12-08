@@ -1,12 +1,13 @@
 "use client";
 import { loadProject, type Project } from "@studioflow/core";
-import { ArrowUp, Check, Copy, ExternalLink, ImagePlus, KeyRound, Loader2, LogOut, MoreHorizontal, Paperclip, RotateCcw, Sparkles, Square, Terminal, X } from "lucide-react";
+import { ArrowUp, Check, Copy, ExternalLink, FileSearch, Globe, ImagePlus, KeyRound, Loader2, LogOut, MoreHorizontal, Paperclip, RotateCcw, ScanEye, Sparkles, Square, Terminal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TextInput } from "@/components/ui/field";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
 import { useEditor } from "../store";
+import { CritiqueCards, Markdown, critiquePrompt, fixPrompt, splitCritique, type CritiqueIssue, type CritiqueScope } from "./critique";
 import { capturePage, prepareImageFile, type ApiImage } from "./images";
 import { useAssistant, type AiConfig, type ChatMessage } from "./state";
 
@@ -166,13 +167,31 @@ type ChatEventLine =
 
 const dataUrl = (img: ApiImage) => `data:${img.media_type};base64,${img.data}`;
 
-async function send(text: string, attachments: Attachment[] = []) {
+interface SendOptions { mode?: "build" | "critique"; label?: string }
+
+function startCritique(scope: CritiqueScope) {
+  void send(critiquePrompt(scope), [], {
+    mode: "critique",
+    label: scope.kind === "page" ? `Critique design · page « ${scope.pageName} »` : "Critique design · tout le site",
+  });
+}
+
+function currentPageScope(): CritiqueScope {
+  const ed = useEditor.getState();
+  return { kind: "page", pageName: ed.project?.pages.find((p) => p.id === ed.pageId)?.name ?? "Accueil" };
+}
+
+const fixIssues = (issues: CritiqueIssue[]) =>
+  void send(fixPrompt(issues), [], { label: issues.length > 1 ? `Corriger ${issues.length} points de la critique` : `Corriger : ${issues[0]!.title}` });
+
+async function send(text: string, attachments: Attachment[] = [], opts: SendOptions = {}) {
+  const mode = opts.mode ?? "build";
   const a = useAssistant.getState();
   const ed = useEditor.getState();
   const message = text.trim() || (attachments.length ? "Reproduis ce design sur une nouvelle page, le plus fidèlement possible." : "");
   if (a.busy || !ed.project || !message) return;
   const controller = new AbortController();
-  const userMsg: ChatMessage = { id: nextId++, role: "user", text: message, tools: [], images: attachments.map((x) => x.preview) };
+  const userMsg: ChatMessage = { id: nextId++, role: "user", text: message, ...(opts.label ? { label: opts.label } : {}), tools: [], images: attachments.map((x) => x.preview) };
   const reply: ChatMessage = { id: nextId++, role: "assistant", text: "", tools: [] };
   a.set({ messages: [...a.messages, userMsg, reply], busy: true, abort: controller });
   const runKey = `ai:${reply.id}`;
@@ -193,7 +212,7 @@ async function send(text: string, attachments: Attachment[] = []) {
   /** One request; returns the screenshots Claude asked for, if the turn paused for them. */
   const round = async (payload: Record<string, unknown>) => {
     const s = useEditor.getState();
-    const bodyText = JSON.stringify({ project: s.project, pageId: s.pageId, selection: s.selection, history: useAssistant.getState().history, ...payload });
+    const bodyText = JSON.stringify({ project: s.project, pageId: s.pageId, selection: s.selection, history: useAssistant.getState().history, mode, ...payload });
     if (bodyText.length > MAX_REQUEST_CHARS) throw new Error("Conversation trop lourde (images) : commence une nouvelle conversation depuis le menu ⋯.");
     const res = await fetch("/api/ai/chat", { method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal, body: bodyText });
     if (!res.ok || !res.body) {
@@ -305,6 +324,18 @@ function Chat() {
               <ImagePlus className="size-4 shrink-0 text-accent" />
               <span className="text-2xs leading-snug"><b className="font-semibold text-fg">Reproduire un site depuis une image</b><br /><span className="text-fg-2">Dépose une capture ou une maquette : Claude la transforme en page modifiable.</span></span>
             </button>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button type="button" data-testid="critique-page" onClick={() => startCritique(currentPageScope())}
+                className="flex items-center gap-2 rounded-xl border border-line px-2.5 py-2 text-left transition-colors hover:border-accent/50 hover:bg-accent-soft">
+                <ScanEye className="size-4 shrink-0 text-accent" />
+                <span className="text-2xs leading-snug"><b className="font-semibold">Critique design</b><br /><span className="text-fg-2">de cette page</span></span>
+              </button>
+              <button type="button" data-testid="critique-site" onClick={() => startCritique({ kind: "site" })}
+                className="flex items-center gap-2 rounded-xl border border-line px-2.5 py-2 text-left transition-colors hover:border-accent/50 hover:bg-accent-soft">
+                <Globe className="size-4 shrink-0 text-accent" />
+                <span className="text-2xs leading-snug"><b className="font-semibold">Critique design</b><br /><span className="text-fg-2">de tout le site</span></span>
+              </button>
+            </div>
             <div className="mt-1 flex flex-col gap-1.5">
               {SUGGESTIONS.map((s) => (
                 <button key={s} type="button" onClick={() => void send(s)} className="rounded-lg border border-line px-3 py-2 text-left text-2xs text-fg-2 transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-fg">
@@ -363,6 +394,17 @@ function Chat() {
               <Button size="icon" type="button" aria-label="Joindre une image" title="Joindre une image (capture d'un site, maquette)" onClick={() => fileInput.current?.click()} className="rounded-lg">
                 <Paperclip className="size-3.5" />
               </Button>
+              <Menu>
+                <MenuTrigger asChild>
+                  <Button size="icon" type="button" aria-label="Critique design" title="Critique design : Claude regarde le rendu et liste ce qu'il faut améliorer" disabled={busy} className="rounded-lg" data-testid="critique-menu">
+                    <ScanEye className="size-3.5" />
+                  </Button>
+                </MenuTrigger>
+                <MenuContent align="start">
+                  <MenuItem onSelect={() => startCritique(currentPageScope())}><FileSearch className="size-3" /> Critiquer cette page</MenuItem>
+                  <MenuItem onSelect={() => startCritique({ kind: "site" })}><Globe className="size-3" /> Critiquer tout le site</MenuItem>
+                </MenuContent>
+              </Menu>
               <span className="text-[10px] text-muted">Entrée : envoyer</span>
             </div>
             {busy ? (
@@ -377,6 +419,18 @@ function Chat() {
   );
 }
 
+function AssistantText({ text, live }: { text: string; live: boolean }) {
+  const busy = useAssistant((s) => s.busy);
+  const { prose, issues, pending } = splitCritique(text);
+  return (
+    <>
+      {prose && <Markdown text={prose} />}
+      {pending && live && <p className="text-2xs text-muted">Rédaction de la liste des problèmes…</p>}
+      {issues && issues.length > 0 && <CritiqueCards issues={issues} disabled={busy} onFix={fixIssues} />}
+    </>
+  );
+}
+
 function Bubble({ m, live }: { m: ChatMessage; live: boolean }) {
   if (m.role === "user") {
     return (
@@ -387,7 +441,9 @@ function Bubble({ m, live }: { m: ChatMessage; live: boolean }) {
             {m.images.map((src, i) => <img key={i} src={src} alt="Image jointe" className="h-16 max-w-28 rounded-lg border border-line object-cover object-top" />)}
           </div>
         )}
-        <div className="whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-3 py-2 text-xs text-white">{m.text}</div>
+        <div className="whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-3 py-2 text-xs text-white" title={m.label ? m.text : undefined}>
+          {m.label ? <span className="inline-flex items-center gap-1.5">{m.label.startsWith("Critique") ? <ScanEye className="size-3.5" /> : null}{m.label}</span> : m.text}
+        </div>
       </div>
     );
   }
@@ -405,7 +461,7 @@ function Bubble({ m, live }: { m: ChatMessage; live: boolean }) {
           ))}
         </div>
       )}
-      {m.text && <div className="whitespace-pre-wrap text-xs leading-relaxed text-fg">{m.text}</div>}
+      {m.text && <AssistantText text={m.text} live={live} />}
       {live && <p className="flex items-center gap-1.5 text-2xs text-muted"><Loader2 className="size-3 animate-spin" /> Claude travaille…</p>}
       {m.error && <p className="rounded-lg bg-red-50 px-2 py-1.5 text-2xs text-danger" role="alert">{m.error}</p>}
     </div>

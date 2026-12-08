@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, FileUp, Loader2, MonitorDown, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, FileUp, Loader2, MonitorDown, MoreHorizontal, Plus, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -63,6 +63,9 @@ export function Dashboard() {
           <DesktopUpdateButton />
           <Link href="/telechargements" className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs text-fg-2 hover:bg-panel-3 hover:text-fg" data-testid="downloads-link">
             <MonitorDown className="size-3.5" /> Application de bureau
+          </Link>
+          <Link href="/utilisateurs" className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs text-fg-2 hover:bg-panel-3 hover:text-fg" data-testid="users-link">
+            <Users className="size-3.5" /> Utilisateurs
           </Link>
           <AccountMenu />
         </div>

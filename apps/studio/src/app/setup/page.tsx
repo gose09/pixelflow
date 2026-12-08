@@ -8,7 +8,7 @@ export default function SetupPage() {
   const [status, setStatus] = useState<Status | null>(null);
   const [form, setForm] = useState({ name: "", username: "", password: "", confirm: "", code: "" });
   const [mismatch, setMismatch] = useState(false);
-  const { busy, error, submit } = useSubmit("/api/auth/setup", () => "/");
+  const { busy, error, submit } = useSubmit("/api/auth/setup", () => "/utilisateurs?bienvenue=1");
   useEffect(() => {
     void fetch("/api/auth/setup");
     void fetch("/api/auth/status").then((r) => r.json()).then((s: Status) => {

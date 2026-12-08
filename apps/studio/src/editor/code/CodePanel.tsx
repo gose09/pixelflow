@@ -1,13 +1,18 @@
 "use client";
+import { css as cssLang } from "@codemirror/lang-css";
+import { html as htmlLang } from "@codemirror/lang-html";
 import { javascript } from "@codemirror/lang-javascript";
 import { lintGutter, setDiagnostics, type Diagnostic as CMDiagnostic } from "@codemirror/lint";
 import { EditorView } from "@codemirror/view";
-import { generatePageCode } from "@studioflow/core";
+import { generatePageCode, generatePageFiles, TARGETS, targetInfo, type CodeFile, type CodeTarget, type Page, type Project } from "@studioflow/core";
 import CodeMirror, { type ReactCodeMirrorRef } from "@uiw/react-codemirror";
-import { AlertTriangle, Check, Copy, FileCode2, Info, RotateCcw, XCircle } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { AlertTriangle, Check, Copy, Eye, FileCode2, Info, RotateCcw, XCircle } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/field";
+import { cn } from "@/lib/cn";
 import { currentPage, useEditor } from "../store";
+import { loadCodeTarget, useCodeTarget } from "./target";
 
 const editorTheme = EditorView.theme(
   {
@@ -21,7 +26,68 @@ const editorTheme = EditorView.theme(
   { dark: false },
 );
 
+function TargetSelect() {
+  const target = useCodeTarget((s) => s.target);
+  useEffect(loadCodeTarget, []);
+  return (
+    <Select aria-label="Langage du code" value={target} onChange={(e) => useCodeTarget.getState().setTarget(e.target.value as CodeTarget)}
+      className="h-6 w-auto py-0 text-2xs" data-testid="code-target" title={targetInfo(target).description}>
+      {TARGETS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+    </Select>
+  );
+}
+
 export function CodePanel() {
+  const target = useCodeTarget((s) => s.target);
+  const page = useEditor((s) => currentPage(s));
+  const project = useEditor((s) => s.project);
+  if (!page || !project) return null;
+  return target === "react-tailwind" ? <SourceCode /> : <GeneratedCode project={project} page={page} target={target} />;
+}
+
+const LANGS = { css: cssLang(), html: htmlLang(), tsx: javascript({ jsx: true, typescript: true }), js: javascript() } as const;
+
+function langOf(file: CodeFile) {
+  return file.language === "css" ? LANGS.css : file.language === "tsx" ? LANGS.tsx : file.language === "js" ? LANGS.js : LANGS.html;
+}
+
+/** Read-only code of the page in another language (generated from the model). */
+function GeneratedCode({ project, page, target }: { project: Project; page: Page; target: CodeTarget }) {
+  const files = useMemo(() => generatePageFiles(project, page, target), [project, page, target]);
+  const [active, setActive] = useState(0);
+  const file = files[Math.min(active, files.length - 1)]!;
+  const extensions = useMemo(() => [langOf(file), editorTheme, EditorView.lineWrapping, EditorView.editable.of(false)], [file]);
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-panel" data-testid="code-panel">
+      <div className="flex h-8 shrink-0 items-center gap-2 border-b border-line px-3 text-2xs">
+        <TargetSelect />
+        <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto" role="tablist">
+          {files.map((f, i) => (
+            <button key={f.path} type="button" role="tab" aria-selected={f === file} onClick={() => setActive(i)} data-testid="code-file"
+              className={cn("shrink-0 rounded px-1.5 py-0.5 font-mono", f === file ? "bg-panel-3 text-fg" : "text-muted hover:text-fg")}>
+              {f.path}
+            </button>
+          ))}
+        </div>
+        <div className="ml-auto flex items-center gap-1">
+          <Button size="sm" onClick={() => { void navigator.clipboard.writeText(file.code); useEditor.getState().notify("Code copié", "ok"); }}>
+            <Copy className="size-3" /> Copier
+          </Button>
+        </div>
+      </div>
+      <div className="min-h-0 flex-1 overflow-hidden">
+        <CodeMirror value={file.code} height="100%" theme="light" extensions={extensions} readOnly editable={false}
+          basicSetup={{ foldGutter: true, highlightActiveLine: false, autocompletion: false }} aria-label={`Code ${targetInfo(target).label} de la page`} />
+      </div>
+      <div className="flex h-7 shrink-0 items-center gap-2 border-t border-line px-3 text-2xs text-muted" role="status" data-testid="code-readonly">
+        <Eye className="size-3 shrink-0" />
+        <span className="truncate">Lecture seule : généré depuis le design. Pour modifier le design par le code, choisis React + Tailwind.</span>
+      </div>
+    </div>
+  );
+}
+
+function SourceCode() {
   const page = useEditor((s) => currentPage(s));
   const project = useEditor((s) => s.project);
   const code = useEditor((s) => s.code);
@@ -63,9 +129,9 @@ export function CodePanel() {
   return (
     <div className="flex h-full min-h-0 flex-col bg-panel" data-testid="code-panel">
       <div className="flex h-8 shrink-0 items-center gap-2 border-b border-line px-3 text-2xs">
+        <TargetSelect />
         <FileCode2 className="size-3.5 text-accent-2" />
         <span className="font-mono text-fg-2">app{page.path === "/" ? "" : page.path}/page.tsx</span>
-        <span className="text-muted">· React + Tailwind</span>
         <div className="ml-auto flex items-center gap-1">
           {page.codeOverride && (
             <Button size="sm" variant="outline" onClick={() => {

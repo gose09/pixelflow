@@ -18,7 +18,10 @@ import {
   TEXT_TYPES,
   loadProject,
   runSiteTool,
-  exportNextProject,
+  exportProject,
+  generatePageFiles,
+  TARGETS,
+  type CodeTarget,
   exportProjectJson,
   generatePageCode,
   nodeClasses,
@@ -34,6 +37,7 @@ export const SERVER_NAME = "studioflow";
 export const SERVER_VERSION = "0.1.0";
 
 const zId = z.string().regex(ID_RE, "invalid id");
+const zTarget = z.enum(TARGETS.map((t) => t.id) as [CodeTarget, ...CodeTarget[]]);
 
 type Content = { content: { type: "text"; text: string }[]; isError?: boolean };
 const json = (value: unknown): Content => ({ content: [{ type: "text", text: JSON.stringify(value, null, 2) }] });
@@ -114,16 +118,17 @@ export function createServer(repo: ProjectRepository, options: ServerOptions = {
 
   server.registerTool("get_page", {
     title: "Get page",
-    description: "A page's metadata and its generated React + Tailwind code (exactly what the export produces). `pageId` may be the page id or its route (e.g. \"/\").",
-    inputSchema: { projectId: zId, pageId: z.string().max(200) },
+    description: "A page's metadata and its generated code (exactly what the export produces). `pageId` may be the page id or its route (e.g. \"/\"). `target` picks the language (default react-tailwind, the editable source format); other targets also return their stylesheets in `files`.",
+    inputSchema: { projectId: zId, pageId: z.string().max(200), target: zTarget.optional() },
     annotations: ro,
-  }, safe(async ({ projectId, pageId }: { projectId: string; pageId: string }) => {
+  }, safe(async ({ projectId, pageId, target }: { projectId: string; pageId: string; target?: CodeTarget }) => {
     const p = await project(projectId);
     const pg = page(p, pageId);
     return json({
       ...pageSummary(pg),
       customCode: pg.codeOverride ? { reason: pg.codeOverride.reason } : undefined,
       code: generatePageCode(p, pg),
+      ...(target && target !== "react-tailwind" ? { target, files: generatePageFiles(p, pg, target) } : {}),
     });
   }));
 
@@ -227,13 +232,13 @@ export function createServer(repo: ProjectRepository, options: ServerOptions = {
   server.registerTool("export_project", {
     title: "Export project",
     description:
-      "Export a project. format \"json\": the versioned StudioFlow document. format \"nextjs\": the text files of the runnable Next.js project (binary assets are listed, not inlined). Nothing is written to disk.",
-    inputSchema: { projectId: zId, format: z.enum(["json", "nextjs"]).default("nextjs") },
+      "Export a project. format \"json\": the versioned StudioFlow document. format \"nextjs\" (alias of \"code\" with target react-tailwind) or \"code\": the text files of a runnable project in `target` (react-tailwind, react-css, html-tailwind, html-css, vue, svelte, astro; binary assets are listed, not inlined). Nothing is written to disk.",
+    inputSchema: { projectId: zId, format: z.enum(["json", "nextjs", "code"]).default("nextjs"), target: zTarget.optional() },
     annotations: ro,
-  }, safe(async ({ projectId, format }: { projectId: string; format?: "json" | "nextjs" }) => {
+  }, safe(async ({ projectId, format, target }: { projectId: string; format?: "json" | "nextjs" | "code"; target?: CodeTarget }) => {
     const p = await project(projectId);
     if (format === "json") return json(exportProjectJson(p));
-    const { files, warnings } = await exportNextProject(p, { readAsset: (f) => repo.readAsset(p.id, f) });
+    const { files, warnings } = await exportProject(p, format === "code" ? target ?? "react-tailwind" : "react-tailwind", { readAsset: (f) => repo.readAsset(p.id, f) });
     const textFiles: Record<string, string> = {};
     const binaryFiles: { path: string; bytes: number }[] = [];
     for (const [path, content] of Object.entries(files)) {

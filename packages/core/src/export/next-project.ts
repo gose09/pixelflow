@@ -273,11 +273,18 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     files[`components/${api.name}.tsx`] = componentFile(project, component, api);
   }
 
-  // Assets: every uploaded asset + any referenced built-in asset.
+  await collectAssets(project, options, files, warnings, "public/assets/");
+
+  files["design/design.json"] = JSON.stringify(exportProjectJson(project, options.generator), null, 2) + "\n";
+  return { files, warnings };
+}
+
+/** Every uploaded asset + any referenced built-in asset, written under `dir`. */
+export async function collectAssets(project: Project, options: ExportOptions, files: FileMap, warnings: string[], dir: string): Promise<void> {
   const known = new Set(project.assets.map((a) => a.fileName));
   for (const asset of project.assets) {
     const bytes = await options.readAsset(asset.fileName);
-    if (bytes) files[`public/assets/${asset.fileName}`] = bytes;
+    if (bytes) files[`${dir}${asset.fileName}`] = bytes;
     else warnings.push(`Le fichier « ${asset.name} » (${asset.fileName}) est introuvable dans le stockage.`);
   }
   const referenced = new Set<string>();
@@ -292,12 +299,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   for (const f of referenced) {
     if (known.has(f)) continue;
     const builtin = BUILTIN_ASSETS[f];
-    if (builtin) files[`public/assets/${f}`] = builtin.content;
+    if (builtin) files[`${dir}${f}`] = builtin.content;
     else warnings.push(`Référence de fichier cassée : /assets/${f}`);
   }
+}
 
-  files["design/design.json"] = JSON.stringify(exportProjectJson(project, options.generator), null, 2) + "\n";
-  return { files, warnings };
+export function projectSlug(name: string): string {
+  return slug(name);
 }
 
 export async function zipFiles(files: FileMap, rootFolder = "studioflow-export"): Promise<Uint8Array> {

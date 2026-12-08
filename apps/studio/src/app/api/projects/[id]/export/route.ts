@@ -1,4 +1,4 @@
-import { exportNextProject, exportProjectJson, zipFiles } from "@studioflow/core";
+import { exportProject, exportProjectJson, isCodeTarget, zipFiles } from "@studioflow/core";
 import { NotFoundError } from "@studioflow/storage";
 import { handle, json } from "@/lib/server/http";
 import { repo } from "@/lib/server/repo";
@@ -12,7 +12,10 @@ function fileSlug(name: string) {
 export async function GET(req: Request, { params }: Ctx) {
   return handle(async () => {
     const { id } = await params;
-    const format = new URL(req.url).searchParams.get("format") ?? "zip";
+    const url = new URL(req.url);
+    const format = url.searchParams.get("format") ?? "zip";
+    const t = url.searchParams.get("target");
+    const target = isCodeTarget(t) ? t : "react-tailwind";
     const project = await repo().get(id);
     if (!project) throw new NotFoundError("Projet introuvable");
     const slug = fileSlug(project.name);
@@ -22,13 +25,14 @@ export async function GET(req: Request, { params }: Ctx) {
       });
     }
     if (format === "report") {
-      const { files, warnings } = await exportNextProject(project, { readAsset: (f) => repo().readAsset(id, f) });
+      const { files, warnings } = await exportProject(project, target, { readAsset: (f) => repo().readAsset(id, f) });
       return json({ files: Object.keys(files).sort(), warnings });
     }
-    const { files } = await exportNextProject(project, { readAsset: (f) => repo().readAsset(id, f) });
-    const zip = await zipFiles(files, slug);
+    const { files } = await exportProject(project, target, { readAsset: (f) => repo().readAsset(id, f) });
+    const name = target === "react-tailwind" ? slug : `${slug}-${target}`;
+    const zip = await zipFiles(files, name);
     return new Response(zip as unknown as BodyInit, {
-      headers: { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${slug}.zip"` },
+      headers: { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${name}.zip"` },
     });
   });
 }

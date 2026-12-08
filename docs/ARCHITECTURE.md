@@ -40,10 +40,10 @@ pixelflow/
 ├── packages/core/          Cœur pur TypeScript, sans dépendance DOM/Node :
 │   ├── model/              schémas Zod, types, opérations, factories
 │   ├── tailwind/           table bidirectionnelle style ⟷ classes Tailwind ⟷ CSS
-│   ├── codegen/            modèle ⟶ TSX React/Tailwind
+│   ├── codegen/            modèle ⟶ TSX React/Tailwind (source), + CSS pur, HTML, Vue, Svelte, Astro (sens unique)
 │   ├── parser/             TSX ⟶ IR ⟶ modèle (sous-ensemble supporté)
 │   ├── templates/          bibliothèque de composants (Hero, Navbar…)
-│   └── export/             export JSON versionné + projet Next.js (fichiers ⟶ ZIP)
+│   └── export/             export JSON versionné + projet complet par langage (fichiers ⟶ ZIP)
 ├── packages/storage/       Dépôt de projets (adapter fichiers local, interface pour Postgres)
 ├── packages/mcp-server/    Serveur MCP (SDK officiel, stdio), lecture + édition
 └── docs/                   Architecture, format JSON, syntaxe supportée, MCP, roadmap
@@ -264,3 +264,15 @@ s'il n'est pas représentable. L'éditeur reste entièrement utilisable sans IA.
 * L'export n'écrit que des chemins calculés (pas de chemins issus de l'utilisateur sans
   normalisation) ; noms de composants assainis en identifiants PascalCase.
 * API liée à `localhost` en local ; en mode réseau, comptes obligatoires (voir SECURITY.md).
+
+## Langages de sortie
+
+`codegen/targets.ts` déclare les langages (`TARGETS`) et produit les fichiers d'une page (`generatePageFiles`) ;
+`export/targets.ts` assemble un projet complet par langage (`exportProject`). React + Tailwind reste la source :
+c'est le seul format ré-analysé vers le modèle. Les autres sont des projections à sens unique du même arbre :
+
+- `codegen/markup.ts` : rendu HTML (attributs HTML, balises fermées, `{`/`}` échappés pour Vue, Svelte et Astro),
+  icônes lucide en SVG en ligne (`icon-svgs.generated.ts`, généré par `node scripts/gen-icons.mjs`).
+- `codegen/css.ts` : styles du modèle ⟶ CSS pur, avec la même sémantique que les classes Tailwind
+  (tokens en variables CSS, `:hover`, `@media (width < N px)` desktop-first, animations, interligne conservé).
+- Chaque export a été construit (`npm install && npm run build`) et comparé visuellement au rendu React + Tailwind.

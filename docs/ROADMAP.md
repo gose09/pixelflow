@@ -30,6 +30,9 @@ bureau avec mises à jour, tests unitaires/intégration/E2E. Détails : [README]
 | Thème clair de l'éditeur | ❌ | |
 | Interactions au clic (ouvrir/fermer, onglets, menu mobile) | ❌ | Nécessite du JavaScript client : prévu via un petit composant `"use client"` généré |
 | Animations 3D (rotateX/Y, perspective) et couleurs animées | ❌ | Les timelines couvrent opacité, déplacement, échelle, rotation, flou |
+| Édition du code en Vue / Svelte / Astro / HTML | ❌ | Ces langages sont générés à sens unique (lecture seule) ; seul React + Tailwind est ré-analysé vers le design |
+| Composants dans les langages autres que React | ⚠️ partiel | Les composants liés et sections nommées sont écrits en ligne dans chaque page (pas de fichiers `.vue`/`.svelte` séparés) ; les pages en code React personnalisé n'existent qu'en React + Tailwind |
+| HTML + Tailwind en production | ⚠️ partiel | Tailwind est chargé par CDN (`@tailwindcss/browser`) : idéal pour un site simple, à compiler avec `@tailwindcss/cli` pour la production |
 
 ## Phase 2 — plateforme
 1. Adaptateur `DrizzleProjectRepository` (PostgreSQL), migrations, assets sur stockage objet (S3 compatible / disque).

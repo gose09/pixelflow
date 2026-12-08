@@ -45,5 +45,7 @@ Guide pour les agents qui travaillent sur ce dépôt.
 - TypeScript strict + `noUncheckedIndexedAccess`. Les paquets exportent leurs sources TS (`transpilePackages`).
 - `deepClone` (JSON) plutôt que `structuredClone` sur des brouillons Immer.
 - Les fichiers de thème Tailwind sont générés : `node scripts/gen-theme.mjs`.
+- Langages de sortie : `codegen/targets.ts` (+ `markup.ts`, `css.ts`) et `export/targets.ts`. Après un changement de
+  `ICON_NAMES`, régénérer les SVG : `node scripts/gen-icons.mjs`.
 - Ajouter une propriété de style : `STYLE_KEYS` (schema) → `tailwind/properties.ts` (classe, parsing, CSS)
   → panneau de propriétés → test d'aller-retour.

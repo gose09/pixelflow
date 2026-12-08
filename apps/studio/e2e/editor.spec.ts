@@ -347,3 +347,37 @@ test("shared libraries: use a component from another project and pull its update
   await p.getByTestId("mode-code").click();
   await expect(p.getByTestId("code-panel")).toContainText("rounded-full");
 });
+
+test("code view and export in other languages (Vue, HTML + CSS…)", async ({ page: p }) => {
+  await newProject(p, "E2E Langages");
+  await p.getByTestId("tab-add").click();
+  await p.getByTestId("tpl-button").click();
+  await p.getByTestId("mode-code").click();
+  const code = p.getByTestId("code-panel");
+  await expect(code).toContainText("export default function");
+
+  await p.getByTestId("code-target").selectOption("vue");
+  await expect(code).toContainText("<template>");
+  await expect(code).toContainText("Découvrir nos services");
+  await expect(p.getByTestId("code-readonly")).toBeVisible();
+
+  await p.getByTestId("code-target").selectOption("html-css");
+  await expect(p.getByTestId("code-file")).toHaveText(["index.html", "styles/index.css", "styles/site.css"]);
+  await p.getByTestId("code-file").nth(1).click();
+  await expect(code).toContainText(".button {");
+
+  // The export dialog follows the chosen language.
+  await waitSaved(p);
+  await p.getByTestId("export").click();
+  await expect(p.getByTestId("export-target-html-css")).toHaveAttribute("aria-checked", "true");
+  await expect(p.getByRole("dialog")).toContainText("styles/site.css");
+  await p.getByTestId("export-target-svelte").click();
+  await expect(p.getByRole("dialog")).toContainText("src/routes/+page.svelte");
+  const [download] = await Promise.all([p.waitForEvent("download"), p.getByTestId("export-zip").click()]);
+  expect(download.suggestedFilename()).toBe("e2e-langages-svelte.zip");
+
+  // Back to the editable source format.
+  await p.keyboard.press("Escape");
+  await p.getByTestId("code-target").selectOption("react-tailwind");
+  await expect(code).toContainText("export default function");
+});

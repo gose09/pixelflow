@@ -22,7 +22,14 @@ Guide pour les agents qui travaillent sur ce dépôt.
 - `packages/mcp-server` : uniquement via `ProjectRepository`. Les outils d'édition (partagés avec
   l'assistant de l'éditeur) vivent dans `core/ai/tools.ts` ; chaque écriture MCP crée une version
   avant modification. `STUDIOFLOW_MCP_READONLY=1` désactive l'écriture.
-- Assistant Claude : `app/api/ai/*` (clé lue côté serveur, jamais renvoyée au navigateur).
+- Assistant Claude : `app/api/ai/*` (clé lue côté serveur, jamais renvoyée au navigateur). Le mode
+  `critique` n'exécute que les outils de lecture.
+- Comptes : `lib/server/auth.ts` ; contrôles d'accès dans `lib/server/guard.ts`, appelé par `proxy.ts`.
+  Une route qui reçoit plus de 10 Mo doit être exclue du matcher de `proxy.ts` **et** appeler `guard(req)`
+  (Next.js tronque sinon le corps). Rôle admin : `requireAdmin(req)`.
+- Bibliothèques : `core/model/libraries.ts`. Après avoir remplacé un maître de l'extérieur, appeler
+  `refreshInstances` avant la réconciliation.
+- `apps/desktop` (Electron) est hors du workspace pnpm : `npm install` dans ce dossier.
 
 ## Règles invariantes
 1. Design ⇄ code passe **toujours** par le modèle : on ne synchronise jamais deux chaînes de code.

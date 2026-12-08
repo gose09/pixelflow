@@ -4,8 +4,10 @@
 avec une synchronisation **bidirectionnelle** design ⇄ code, un export de projet **Next.js
 exécutable** et un **serveur MCP** pour que Claude Code (ou tout client MCP) puisse lire les projets.
 
-Tout fonctionne en local, sans service payant. L'assistant Claude intégré est optionnel : il
-s'active avec une clé d'API Anthropic, ou en branchant Claude Code via le serveur MCP.
+Tout fonctionne en local, sans service payant, ou sur un **homelab** (image Docker, comptes
+utilisateurs, curseurs en direct, application de bureau avec mises à jour). L'assistant Claude
+intégré est optionnel : il s'active avec une clé d'API Anthropic, ou en branchant Claude Code via
+le serveur MCP.
 
 ![statut](https://img.shields.io/badge/statut-V1%20locale-7b6cff)
 
@@ -30,6 +32,12 @@ Production locale :
 pnpm build && pnpm start
 ```
 
+Sur un homelab / serveur (Docker) : voir [docs/HOMELAB.md](docs/HOMELAB.md).
+
+```bash
+docker compose up -d --build
+```
+
 ## Ce que fait la V1
 
 | Domaine | Fonctionnalités |
@@ -49,15 +57,23 @@ pnpm build && pnpm start
 | Export | JSON versionné et documenté ; ZIP d'un projet Next.js exécutable (`npm install && npm run dev`) |
 | Assistant Claude | Panneau de chat (clé d'API stockée côté serveur) : Claude crée et modifie les pages via des outils validés par Zod, **regarde le rendu** (captures du canvas) pour corriger son travail et **reproduit un site à partir d'une image** jointe ; chaque changement est annulable |
 | Pages | Création en un clic à partir de modèles (accueil, à propos, tarifs, blog, boutique, contact), onglets de pages sur le canvas |
+| Comptes et équipe | Connexion par identifiant + mot de passe (scrypt), rôles administrateur / éditeur, gestion des utilisateurs, code d'installation pour le premier compte ; en local sans compte, protection facultative |
+| Présence en direct | Avatars des personnes sur le projet, **curseurs et sélections des autres en temps réel** sur la même page, clic sur un avatar pour rejoindre sa page, rechargement instantané des modifications enregistrées par les autres |
+| Critique design | Claude regarde chaque page en desktop et mobile (lecture seule) et liste les problèmes par priorité, avec un bouton **Corriger** par point ou **Corriger les points importants** |
+| Bibliothèques | Un projet marqué « bibliothèque » partage ses composants liés (et variantes) avec tous les autres projets ; images, couleurs et animations suivent ; bouton **Mettre à jour** quand la bibliothèque change |
+| Export React | Les composants liés deviennent de vrais composants (`components/Carte.tsx`) avec props de contenu typées et prop `variant` ; chaque copie est écrite `<Carte titre="…" variant="sombre" />` |
+| Homelab | Image Docker + `docker-compose.yml`, volume de données, healthcheck, script de mise à jour `scripts/update.sh` |
+| Application de bureau | Electron (`apps/desktop`) connectée à ton serveur ; page **Application de bureau** pour télécharger et publier les versions ; bouton **Nouvelle mise à jour** dans l'app ; build Windows / macOS / Linux par GitHub Actions |
 | MCP | Serveur MCP officiel (stdio) : 11 outils de lecture + outils d'édition (pages, sections, tokens), mode lecture seule via `STUDIOFLOW_MCP_READONLY=1`, rechargement en direct dans l'éditeur |
 
 Ce qui **n'est pas** implémenté est listé honnêtement dans [docs/ROADMAP.md](docs/ROADMAP.md)
-(notamment : base Postgres, authentification multi-utilisateur).
+(notamment : base Postgres, permissions par projet, co-édition simultanée d'un même élément).
 
 ## Structure
 
 ```
-apps/studio            Application Next.js (éditeur + API locale)
+apps/studio            Application Next.js (éditeur + API)
+apps/desktop           Application de bureau Electron (hors workspace pnpm : npm install à part)
 packages/core          Modèle de document, mapping Tailwind, génération de code, parseur, templates, export
 packages/storage       Persistance (adaptateur fichiers), validation des uploads
 packages/mcp-server    Serveur MCP (lecture + édition via les outils partagés de core/ai)
@@ -98,6 +114,8 @@ Détails, outils et ressources : [docs/MCP.md](docs/MCP.md).
 - [Format JSON](docs/JSON_FORMAT.md)
 - [Syntaxe de code supportée par la synchronisation](docs/SUPPORTED_SYNTAX.md)
 - [Serveur MCP](docs/MCP.md)
+- [Homelab (Docker)](docs/HOMELAB.md)
+- [Application de bureau](docs/DESKTOP.md)
 - [Sécurité](docs/SECURITY.md)
 - [Roadmap et limites connues](docs/ROADMAP.md)
 

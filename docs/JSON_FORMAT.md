@@ -31,11 +31,12 @@ Un objet `project` nu (sans enveloppe) est aussi accepté à l'import.
 | `name` | string (1–120) | |
 | `createdAt`, `updatedAt` | ISO 8601 | `updatedAt` sert au contrôle de concurrence |
 | `settings.lang` | `fr`, `en-US`… | Attribut `lang` du site exporté |
+| `settings.library` | `true` (facultatif) | Le projet partage ses composants avec les autres projets |
 | `breakpoints` | Breakpoint[] (≤ 8) | Voir ci-dessous |
 | `tokens.colors` | `{ nom: valeur }` | Nom `[a-z][a-z0-9-]*` ; valeur CSS (`#2563eb`) ⇒ classes `bg-nom`, `text-nom`… |
 | `tokens.fonts` | `{ nom: famille }` | ⇒ `font-nom` |
 | `assets` | Asset[] | |
-| `components` | CustomComponent[] | Composants enregistrés par l'utilisateur |
+| `components` | CustomComponent[] | Composants liés : arbre maître, variantes et, pour un composant venu d'une bibliothèque, `source: { projectId, componentId, hash }` (empreinte du contenu à la dernière synchronisation) |
 | `animations` | AnimationDef[] (≤ 200, facultatif) | Timelines d'animation du projet (voir ci-dessous) |
 | `pages` | Page[] (1–100) | Exactement une page `isHome`, routes uniques |
 

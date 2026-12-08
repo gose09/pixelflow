@@ -35,7 +35,8 @@ régénéré depuis le modèle.
 
 ```
 pixelflow/
-├── apps/studio/            Application Next.js (éditeur + API locale)
+├── apps/studio/            Application Next.js (éditeur + API)
+├── apps/desktop/           Application de bureau Electron (hors workspace pnpm)
 ├── packages/core/          Cœur pur TypeScript, sans dépendance DOM/Node :
 │   ├── model/              schémas Zod, types, opérations, factories
 │   ├── tailwind/           table bidirectionnelle style ⟷ classes Tailwind ⟷ CSS
@@ -130,6 +131,26 @@ Tailwind v4 ordonne les `max-*` du plus large au plus étroit : la cascade du ca
 (`sm:/md:/lg:`) ne sont **pas** interprétées visuellement en V1 : elles sont conservées telles
 quelles dans `extraClasses`, avec un avertissement, afin de garder une sémantique unique et fiable.
 
+### Bibliothèques
+
+Un projet avec `settings.library` partage ses composants. `GET /api/libraries` liste les
+bibliothèques et l'empreinte (`componentHash`, cyrb53 du contenu) de chaque composant.
+`POST /api/projects/[id]/libraries` prépare une copie : composants (avec `source`), images copiées
+dans le projet sous des noms libres, couleurs / polices / animations utilisées. L'éditeur
+l'applique dans un `commit` (`applyLibraryImport`) : les tokens existants ne sont jamais écrasés ;
+un composant déjà présent est remplacé puis `refreshInstances` reconstruit toutes ses copies
+**avant** la réconciliation (sinon les anciennes copies seraient prises pour des modifications et
+repoussées). Une empreinte différente côté bibliothèque fait apparaître « Mettre à jour ».
+
+### Export des composants liés
+
+`export/react-components.ts` écrit chaque composant dans `components/<Nom>.tsx` : les contenus
+(textes, `href`, `src`, `alt`…) deviennent des props typées dont la valeur par défaut est celle du
+maître, et les variantes une prop `variant` qui choisit les classes (`{ "default": "…", "sombre": "…" }[variant]`).
+Chaque copie d'une page est rendue `<Nom prop="…" variant="…" />` avec seulement les props qui
+diffèrent. Le générateur reçoit ces substitutions par `CodegenOptions.propExpr`, `classExpr` et
+`componentProps` : la génération de la vue code (et donc l'aller-retour) n'est pas modifiée.
+
 ## 4. Synchronisation Design ↔ Code
 
 ### Design ⟶ Code
@@ -191,9 +212,24 @@ Les classes inconnues mais valides sont conservées (`extraClasses`) : jamais de
 * Les routes API Next.js valident toutes les entrées avec Zod, n'acceptent que des ids
   `^[A-Za-z0-9_-]+$` (pas de traversée de chemin), valident les fichiers importés (type MIME
   *et* signature binaire, taille max, SVG nettoyé des scripts).
+* **Comptes** (`lib/server/auth.ts`) : utilisateurs dans `settings/users.json`, mots de passe
+  scrypt, session sans état (cookie signé HMAC portant id, `sessionVersion` et expiration).
+  `lib/server/guard.ts` applique hôte, anti-CSRF et connexion ; il est appelé par `proxy.ts` et,
+  pour les routes d'envoi exclues du matcher (Next.js tronque à 10 Mo les corps qui traversent le
+  proxy), par ces routes elles-mêmes.
+* **Présence** (`lib/server/presence.ts`) : hub en mémoire par projet, flux SSE
+  `GET /api/projects/[id]/presence` (moi, pairs, mouvements, enregistrements) et `POST` limités à
+  ~20/s par client pour le curseur, la sélection et la page. Un enregistrement (`PUT`) notifie les
+  autres clients, qui rechargent immédiatement (`checkExternalChanges`). Un seul processus serveur
+  est supposé (homelab).
+* **Homelab** : `Dockerfile` multi-étapes, données dans le volume `/data`, `instrumentation.ts`
+  affiche le code d'installation au démarrage. Voir HOMELAB.md.
+* **Application de bureau** : `apps/desktop` (Electron) charge le serveur choisi ; electron-updater
+  lit `/api/desktop/updates/` (fichiers publiés depuis `/telechargements`, stockés dans
+  `<données>/desktop/updates`). Voir DESKTOP.md.
 * **Phase 2** : adapter `PostgresProjectRepository` (Drizzle ORM) derrière la même interface,
-  authentification (sessions + hash Argon2), permissions par projet (owner/editor/viewer),
-  stockage d'assets compatible S3. Rien dans le cœur ne dépend de l'adapter choisi.
+  OAuth, permissions par projet (owner/editor/viewer), stockage d'assets compatible S3. Rien dans
+  le cœur ne dépend de l'adapter choisi.
 
 ## 8. Serveur MCP
 
@@ -227,4 +263,4 @@ s'il n'est pas représentable. L'éditeur reste entièrement utilisable sans IA.
 * `href`/`src` filtrés (`http(s)`, `mailto:`, `tel:`, `#`, chemins relatifs, `/assets/…`).
 * L'export n'écrit que des chemins calculés (pas de chemins issus de l'utilisateur sans
   normalisation) ; noms de composants assainis en identifiants PascalCase.
-* API locale liée à `localhost` en V1 ; authentification en phase 2 (voir ROADMAP).
+* API liée à `localhost` en local ; en mode réseau, comptes obligatoires (voir SECURITY.md).

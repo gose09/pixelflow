@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   transpilePackages: ["@studioflow/core", "@studioflow/storage"],
   poweredByHeader: false,
+  // SFTP publishing (lib/server/publish.ts): ssh2 loads optional native addons at run time.
+  serverExternalPackages: ["ssh2", "ssh2-sftp-client", "cpu-features"],
   async headers() {
     return [
       {

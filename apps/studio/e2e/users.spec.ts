@@ -123,3 +123,46 @@ test("clients see only the projects shared with them, live", async ({ page: p, b
   await expect(site.getByText("Nouveau menu d’hiver")).toBeVisible({ timeout: 10_000 });
   await ctx.close();
 });
+
+test("public preview link: no account, live, revocable", async ({ page: p, browser }) => {
+  await p.goto("/login");
+  await p.getByTestId("login-username").fill("marie");
+  await p.getByTestId("login-password").fill("motdepasse-admin");
+  await p.getByRole("button", { name: "Se connecter" }).click();
+  await p.waitForURL((u) => !u.pathname.startsWith("/login"));
+  const project = (await (await p.request.post("/api/projects", { data: { name: "Maquette prospect", template: "portfolio" } })).json()) as { id: string };
+
+  await p.goto(`/editor/${project.id}`);
+  await p.getByTestId("share-open").click();
+  await p.getByLabel("Pour qui est ce lien").fill("Prospect");
+  await p.getByTestId("public-link-create").click();
+  await expect(p.getByTestId("public-link")).toHaveCount(1);
+  const url = await p.getByTestId("public-link").getByRole("textbox").inputValue();
+  expect(url).toMatch(/\/p\/[A-Za-z0-9_-]{32}$/);
+
+  // Someone without an account opens it.
+  const ctx = await browser.newContext();
+  const v = await ctx.newPage();
+  await v.goto(url);
+  await expect(v.getByTestId("public-badge")).toBeVisible();
+  await expect(v.getByTestId("live-status")).toContainText("En direct");
+  await expect(v.getByTestId("live-answers")).toHaveCount(0);
+  const token = url.split("/p/")[1]!;
+  expect((await v.request.get(`/api/projects/${project.id}`)).status()).toBe(401);
+  expect((await v.request.post(`/api/public/${token}`, { data: {} })).status()).toBe(405);
+
+  // Live: a save shows up without reloading.
+  const doc = await (await p.request.get(`/api/projects/${project.id}`)).json();
+  const home = doc.pages.find((pg: { isHome: boolean }) => pg.isHome);
+  const heading = Object.values(home.nodes as Record<string, { type: string; props: { text?: string } }>).find((n) => n.type === "heading")!;
+  heading.props.text = "Version 2 pour le prospect";
+  expect((await p.request.put(`/api/projects/${project.id}`, { data: { project: doc, expectedUpdatedAt: doc.updatedAt } })).status()).toBe(200);
+  await expect(v.frameLocator("iframe").getByText("Version 2 pour le prospect")).toBeVisible({ timeout: 10_000 });
+
+  // Revoked: the link no longer works.
+  await p.getByTestId("public-link-revoke").click();
+  await expect(p.getByTestId("public-link")).toHaveCount(0);
+  await v.reload();
+  await expect(v.getByText("Ce lien d’aperçu n’est plus valable")).toBeVisible();
+  await ctx.close();
+});

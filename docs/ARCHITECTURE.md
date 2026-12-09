@@ -328,3 +328,25 @@ se place toujours au niveau de la page, après la section sélectionnée (`pageL
 - Côté modèle, rien de spécial : la propriété `action` (+ `method`) du formulaire pointe vers ce point d'envoi.
 - `insertFragment` rend uniques les `id` HTML d'un bloc inséré plusieurs fois et met à jour ses cibles
   (`clickTarget`, `htmlFor`), ce qui permet des id lisibles comme `menu-mobile` dans les blocs.
+
+## Liens d'aperçu public
+
+- `lib/server/public-links.ts` : jetons de 24 octets aléatoires dans `<data>/settings/public-links.json`, avec
+  expiration facultative ; gérés par l'équipe via `/api/projects/<id>/public-links`.
+- Pages et API publiques (préfixes `/p/` et `/api/public/` dans `guard.ts`, GET uniquement) :
+  `GET /api/public/<jeton>` (projet + jeton d'accès aux images) et `/api/public/<jeton>/live` (SSE).
+  Le flux s'appuie sur `watch()` de `presence.ts` : il reçoit `saved` sans apparaître comme participant,
+  et se ferme si le lien est révoqué ou expire.
+- La page `/p/<jeton>` réutilise `LiveView` (mode public : ni réponses, ni édition, ni compte).
+
+## Publication SFTP
+
+- `lib/server/publish.ts` : réglages dans `<data>/publish/<id>.json` (0600, secrets jamais renvoyés), export
+  `html-css` sans `README.md` ni `design/`, envoi via `ssh2-sftp-client` (`serverExternalPackages` dans next.config).
+- Empreinte SHA-256 de la clé du serveur épinglée au premier test (`testSftp`) ; ensuite `hostVerifier` refuse
+  toute autre clé (`hostkey-changed`) jusqu'à une acceptation explicite (`trust`).
+- `syncSite` envoie les fichiers puis supprime ceux de la publication précédente qui n'existent plus, d'après le
+  manifeste `.studioflow.json` du dossier distant (jamais les fichiers du client, jamais hors du dossier).
+- Tests : `publish.test.ts` utilise un faux système de fichiers ; un vrai aller-retour tourne si
+  `STUDIOFLOW_TEST_SFTP=hôte:port:utilisateur:motdepasse:dossier-personnel` pointe vers un serveur SFTP de test
+  (aussi utilisé par le test e2e « publish the site over SFTP »).

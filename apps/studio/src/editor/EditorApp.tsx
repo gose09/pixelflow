@@ -1,5 +1,6 @@
 "use client";
 import * as Tooltip from "@radix-ui/react-tooltip";
+import { PublishDialog } from "./dialogs/PublishDialog";
 import { useAuth } from "@/lib/auth-client";
 import { loadProject } from "@studioflow/core";
 import { FileStack, House, ImageIcon, Layers3, Loader2, MessageSquareText, Plus, Settings, SlidersHorizontal, Sparkles, Zap } from "lucide-react";
@@ -33,7 +34,7 @@ import { TopBar } from "./TopBar";
 export function EditorApp({ projectId }: { projectId: string }) {
   const project = useEditor((s) => s.project);
   const [error, setError] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<"export" | "settings" | "versions" | null>(null);
+  const [dialog, setDialog] = useState<"export" | "publish" | "settings" | "versions" | null>(null);
   const { flush } = useAutosave();
   useShortcuts();
   useExternalChanges(projectId);
@@ -78,7 +79,7 @@ export function EditorApp({ projectId }: { projectId: string }) {
   return (
     <Tooltip.Provider>
       <div className="flex h-screen flex-col overflow-hidden bg-bg" data-testid="editor">
-        <TopBar onExport={() => setDialog("export")} onSettings={() => setDialog("settings")} onVersions={() => setDialog("versions")} onSave={() => void flush()} />
+        <TopBar onExport={() => setDialog("export")} onPublish={() => setDialog("publish")} onSettings={() => setDialog("settings")} onVersions={() => setDialog("versions")} onSave={() => void flush()} />
         <div className="flex min-h-0 flex-1">
           <Rail onSettings={() => setDialog("settings")} />
           <Group orientation="horizontal" className="min-h-0 flex-1" id="sf-main-v2">
@@ -99,6 +100,7 @@ export function EditorApp({ projectId }: { projectId: string }) {
         <Toast />
         <NewPageDialog />
         <ExportDialog open={dialog === "export"} onOpenChange={(o) => setDialog(o ? "export" : null)} flush={flush} />
+        <PublishDialog open={dialog === "publish"} onOpenChange={(o) => setDialog(o ? "publish" : null)} flush={flush} />
         <SettingsDialog open={dialog === "settings"} onOpenChange={(o) => setDialog(o ? "settings" : null)} />
         <VersionsDialog open={dialog === "versions"} onOpenChange={(o) => setDialog(o ? "versions" : null)} flush={flush} />
       </div>

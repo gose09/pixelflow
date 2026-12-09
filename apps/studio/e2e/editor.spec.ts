@@ -505,3 +505,27 @@ test("preview fits the panel, mobile menu, form answers", async ({ page: p, brow
   await expect(p.getByTestId("submission")).toContainText("Jeanne");
   await expect(p.getByTestId("submission")).toContainText("https://mon-site.example/contact");
 });
+
+/** Needs an SFTP test server: STUDIOFLOW_TEST_SFTP=host:port:user:password:homedir (see docs/HOMELAB.md). */
+const sftp = process.env.STUDIOFLOW_TEST_SFTP?.split(":");
+test("publish the site over SFTP", async ({ page: p }) => {
+  test.skip(!sftp, "STUDIOFLOW_TEST_SFTP non défini");
+  const [host, port, user, password, home] = sftp!;
+  await newProject(p, "E2E Publication");
+  await p.getByTestId("tab-add").click();
+  await p.getByTestId("tpl-hero-centered").click();
+  await waitSaved(p);
+  await p.getByTestId("publish").click();
+  await p.getByTestId("sftp-host").fill(host!);
+  await p.getByTestId("sftp-port").fill(port!);
+  await p.getByTestId("sftp-user").fill(user!);
+  await p.getByTestId("sftp-password").fill(password!);
+  await p.getByTestId("sftp-dir").fill("www-e2e");
+  await p.getByTestId("sftp-save").click();
+  await expect(p.getByTestId("publish-message")).toContainText("Empreinte du serveur enregistrée");
+  await p.getByTestId("publish-run").click();
+  await expect(p.getByTestId("publish-message")).toContainText("Site publié");
+  await expect(p.getByTestId("publish-last")).toContainText("Dernière publication");
+  const { readFile } = await import("node:fs/promises");
+  expect(await readFile(`${home}/www-e2e/index.html`, "utf8")).toContain("Créez des sites remarquables");
+});

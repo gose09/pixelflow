@@ -19,7 +19,10 @@ const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b
  * The site as visitors will see it, rebuilt each time someone saves in the editor
  * (presence `saved` event). Scroll position and page are kept across updates.
  */
-export function LiveView({ projectId }: { projectId: string }) {
+export function LiveView({ projectId: givenId, publicToken }: { projectId?: string; publicToken?: string }) {
+  /** Public preview link (`/p/<token>`): no account, read-only, nothing but the site. */
+  const isPublic = !!publicToken;
+  const [projectId, setProjectId] = useState(givenId ?? "");
   const [project, setProject] = useState<Project | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pageId, setPageId] = useState<string | null>(null);
@@ -33,15 +36,24 @@ export function LiveView({ projectId }: { projectId: string }) {
   const scrollY = useRef(0);
   const clientId = useMemo(randomId, []);
   const me = useAuth((s) => s.status?.user);
+  const [expiresAt, setExpiresAt] = useState<Date | null>(null);
 
   const fetchProject = useCallback(async (isUpdate: boolean) => {
-    const r = await fetch(`/api/projects/${projectId}`, { cache: "no-store" });
+    const r = await fetch(publicToken ? `/api/public/${publicToken}` : `/api/projects/${projectId}`, { cache: "no-store" });
     if (!r.ok) {
-      setError(r.status === 404 ? "Ce site n’existe pas ou n’est pas partagé avec vous." : "Chargement impossible.");
+      setError(r.status === 404
+        ? publicToken ? "Ce lien d’aperçu n’est plus valable (expiré ou révoqué)." : "Ce site n’existe pas ou n’est pas partagé avec vous."
+        : "Chargement impossible.");
       return;
     }
     try {
-      const p = loadProject(await r.json());
+      const data = await r.json();
+      if (publicToken) {
+        setAssetToken(data.assetToken ?? null);
+        setExpiresAt(data.expiresAt ? new Date(data.expiresAt) : null);
+      }
+      const p = loadProject(publicToken ? data.project : data);
+      setProjectId(p.id);
       setProject(p);
       setUpdatedAt(new Date(p.updatedAt));
       if (isUpdate) {
@@ -51,11 +63,15 @@ export function LiveView({ projectId }: { projectId: string }) {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Projet invalide");
     }
-  }, [projectId]);
+  }, [projectId, publicToken]);
 
   // Access level, asset token, then the project.
   useEffect(() => {
     void (async () => {
+      if (isPublic) {
+        await fetchProject(false);
+        return;
+      }
       const status = await useAuth.getState().refresh();
       if (status?.user?.role === "client") {
         const list = (await fetch("/api/projects").then((r) => (r.ok ? r.json() : []))) as { id: string; access?: ProjectAccess }[];
@@ -65,7 +81,8 @@ export function LiveView({ projectId }: { projectId: string }) {
       setAssetToken(t?.token ?? null);
       await fetchProject(false);
     })();
-  }, [projectId, fetchProject]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per project / link
+  }, [givenId, publicToken]);
 
   // Live updates: the editors' saves arrive through the presence stream.
   useEffect(() => {
@@ -74,8 +91,8 @@ export function LiveView({ projectId }: { projectId: string }) {
     let retry: ReturnType<typeof setTimeout> | null = null;
     const open = () => {
       const q = new URLSearchParams({ client: clientId, guest: clientId, name: "Vue client", color: "#64748b" });
-      es = new EventSource(`/api/projects/${projectId}/presence?${q}`);
-      es.addEventListener("me", () => setConnected(true));
+      es = new EventSource(publicToken ? `/api/public/${publicToken}/live` : `/api/projects/${givenId}/presence?${q}`);
+      es.addEventListener(publicToken ? "ready" : "me", () => setConnected(true));
       es.addEventListener("saved", () => void fetchProject(true));
       es.onerror = () => {
         setConnected(false);
@@ -90,13 +107,13 @@ export function LiveView({ projectId }: { projectId: string }) {
       if (retry) clearTimeout(retry);
       es?.close();
     };
-  }, [projectId, clientId, fetchProject]);
+  }, [givenId, publicToken, clientId, fetchProject]);
 
   const page = project?.pages.find((p) => p.id === pageId) ?? project?.pages.find((p) => p.isHome) ?? project?.pages[0];
 
   // Tell the editors which page the client is looking at (also keeps the presence alive).
   useEffect(() => {
-    if (!page) return;
+    if (!page || isPublic) return;
     const send = () => void fetch(`/api/projects/${projectId}/presence`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ client: clientId, guest: clientId, pageId: page.id, viewportWidth: width, cursor: null }),
@@ -104,7 +121,7 @@ export function LiveView({ projectId }: { projectId: string }) {
     const first = setTimeout(send, 500);
     const timer = setInterval(send, 25_000);
     return () => { clearTimeout(first); clearInterval(timer); };
-  }, [projectId, clientId, page, width, connected]);
+  }, [projectId, clientId, page, width, connected, isPublic]);
 
   useEffect(() => {
     if (project && page) setHtml(buildPreviewHtml(project, page, window.location.origin, { scrollY: scrollY.current }));
@@ -137,7 +154,7 @@ export function LiveView({ projectId }: { projectId: string }) {
       <main className="grid min-h-screen place-items-center bg-bg p-6 text-center">
         <div>
           <p className="text-sm">{error}</p>
-          <Link href="/" className="mt-3 inline-block text-xs font-medium text-accent hover:underline">Retour à l’accueil</Link>
+          {!isPublic && <Link href="/" className="mt-3 inline-block text-xs font-medium text-accent hover:underline">Retour à l’accueil</Link>}
         </div>
       </main>
     );
@@ -147,13 +164,17 @@ export function LiveView({ projectId }: { projectId: string }) {
   return (
     <main className="flex h-screen flex-col bg-canvas" data-testid="live-view">
       <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line bg-panel px-4">
-        <Link href="/" aria-label="Accueil" className="flex items-center gap-2 text-fg-2 hover:text-fg"><ArrowLeft className="size-4" /><Logo className="size-5" /></Link>
+        {isPublic
+          ? <Logo className="size-5" />
+          : <Link href="/" aria-label="Accueil" className="flex items-center gap-2 text-fg-2 hover:text-fg"><ArrowLeft className="size-4" /><Logo className="size-5" /></Link>}
         <span className="truncate text-sm font-semibold">{project?.name ?? "…"}</span>
+        {isPublic && <span className="rounded bg-accent-soft px-1.5 py-0.5 text-2xs font-medium text-accent" data-testid="public-badge">Aperçu</span>}
         <span className={`flex items-center gap-1.5 rounded-full px-2 py-0.5 text-2xs font-medium transition-colors ${flash ? "bg-ok/15 text-ok" : connected ? "bg-panel-3 text-fg-2" : "bg-panel-3 text-muted"}`} data-testid="live-status">
           <span className={`size-1.5 rounded-full ${connected ? "animate-pulse bg-ok" : "bg-muted"}`} />
           {flash ? "Mis à jour" : connected ? "En direct" : "Reconnexion…"}
         </span>
         {updatedAt && <span className="hidden text-2xs text-muted md:inline">Dernière modification : {updatedAt.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>}
+        {expiresAt && <span className="hidden text-2xs text-muted lg:inline">· lien valable jusqu’au {expiresAt.toLocaleDateString("fr-FR")}</span>}
 
         <div className="ml-auto flex items-center gap-2">
           {project && project.pages.length > 1 && (

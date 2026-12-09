@@ -2,8 +2,9 @@
 import { DesktopUpdateButton } from "@/components/desktop/UpdateButton";
 import { LiveButtons } from "./LiveButtons";
 import { PeerAvatars } from "./presence/PeerLayers";
+import { useAuth } from "@/lib/auth-client";
 import {
-  AlertCircle, Check, ChevronDown, Cloud, CloudOff, Code2, Columns2, Download, Eye, Grid3x3, History, Loader2, Magnet, Monitor,
+  AlertCircle, Check, ChevronDown, Cloud, CloudOff, Code2, Columns2, Download, Eye, Rocket, Grid3x3, History, Loader2, Magnet, Monitor,
   PenTool, Plus, Redo2, RefreshCw, Smartphone, Sparkles, Tablet, Undo2,
 } from "lucide-react";
 import Link from "next/link";
@@ -28,8 +29,9 @@ const MODES: { value: EditorMode; label: string; icon: typeof Eye }[] = [
   { value: "code", label: "Code", icon: Code2 },
 ];
 
-export function TopBar({ onExport, onVersions, onSave }: { onExport: () => void; onSettings?: () => void; onVersions: () => void; onSave: () => void }) {
+export function TopBar({ onExport, onPublish, onVersions, onSave }: { onExport: () => void; onPublish: () => void; onSettings?: () => void; onVersions: () => void; onSave: () => void }) {
   const project = useEditor((s) => s.project);
+  const isClient = useAuth((s) => s.status?.user?.role === "client");
   const page = useEditor((s) => currentPage(s));
   const mode = useEditor((s) => s.mode);
   const viewportId = useEditor((s) => s.viewportId);
@@ -155,6 +157,7 @@ export function TopBar({ onExport, onVersions, onSave }: { onExport: () => void;
         <Button variant="outline" onClick={() => s().set("leftTab", "assistant")} className="h-8 rounded-lg" data-testid="open-assistant">
           <Sparkles className="size-3.5 text-accent" /> Claude
         </Button>
+        {!isClient && <Button variant="outline" onClick={onPublish} data-testid="publish" className="h-8 rounded-lg px-3"><Rocket className="size-3.5" />Publier</Button>}
         <Button variant="primary" onClick={onExport} data-testid="export" className="h-8 rounded-lg px-3.5"><Download className="size-3.5" />Exporter</Button>
       </div>
     </header>

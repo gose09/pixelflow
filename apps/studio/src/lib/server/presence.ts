@@ -23,10 +23,13 @@ interface Client extends PeerState {
   close: () => void;
 }
 
-interface Hub { clients: Map<string, Client>; timer?: ReturnType<typeof setInterval> }
+/** Read-only listeners (public preview links): they get `saved`, are not shown as peers. */
+interface Watcher { projectId: string; send: (event: string, data: unknown) => void }
+interface Hub { clients: Map<string, Client>; watchers?: Set<Watcher>; timer?: ReturnType<typeof setInterval> }
 
 const g = globalThis as unknown as { __sfPresence?: Hub };
 const hub: Hub = (g.__sfPresence ??= { clients: new Map() });
+const watchers: Set<Watcher> = (hub.watchers ??= new Set());
 
 const STALE_MS = 60_000;
 
@@ -36,6 +39,7 @@ hub.timer ??= setInterval(() => {
     if (now - c.lastSeen > STALE_MS) leave(c.clientId);
     else c.send("ping", now);
   }
+  for (const w of watchers) w.send("ping", now);
 }, 20_000);
 // Never keep the process alive just for the heartbeat.
 (hub.timer as { unref?: () => void }).unref?.();
@@ -86,4 +90,12 @@ export function notifySubmission(projectId: string): void {
 /** A save happened: other editors reload the project right away. */
 export function notifySaved(projectId: string, updatedAt: string, byClient?: string | null): void {
   broadcast(projectId, "saved", { updatedAt }, byClient ?? undefined);
+  for (const w of watchers) if (w.projectId === projectId) w.send("saved", { updatedAt });
+}
+
+/** Follow a project's saves without appearing to the editors. Returns the unsubscribe function. */
+export function watch(projectId: string, send: Watcher["send"]): () => void {
+  const w: Watcher = { projectId, send };
+  watchers.add(w);
+  return () => { watchers.delete(w); };
 }

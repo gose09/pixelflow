@@ -67,6 +67,14 @@ Ne publiez pas le port 3000 directement sur Internet. Deux options simples :
 3. Le client ouvre `https://studio.mondomaine.fr/voir/<projet>` : le site tel que ses visiteurs le verront,
    mis à jour à chaque enregistrement de votre équipe. Il ne voit aucun autre projet.
 
+**Lien d'aperçu public** (sans compte) : bouton **Partager → Créer un lien**. Le lien `/p/<jeton>` montre
+le site en direct à n'importe qui ; choisissez sa durée et révoquez-le quand vous voulez.
+
+**Publier chez l'hébergeur du client** : bouton **Publier** dans l'éditeur, puis serveur SFTP, identifiant,
+mot de passe (ou clé SSH) et dossier du site (`www` chez OVH). **Enregistrer et tester** mémorise l'empreinte
+du serveur ; si elle change un jour, la publication est bloquée jusqu'à ce que vous l'acceptiez. Le serveur
+StudioFlow doit pouvoir sortir vers le port SFTP de l'hébergeur (22 en général).
+
 **Formulaires** : réglez un formulaire sur **Envoi : StudioFlow** (panneau Design → Formulaire). Le site publié
 envoie alors les réponses à `https://studio.mondomaine.fr/api/f/<projet>` : cette adresse doit être joignable
 depuis Internet (seule route d'écriture ouverte sans compte, limitée en taille et en débit). Réponses dans

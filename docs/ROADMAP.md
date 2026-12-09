@@ -14,9 +14,9 @@ bureau avec mises à jour, tests unitaires/intégration/E2E. Détails : [README]
 | Élément du cahier des charges | État | Remarque |
 | --- | --- | --- |
 | PostgreSQL + ORM (Drizzle) | ❌ | Stockage fichiers via l'interface `ProjectRepository` ; un adaptateur Drizzle/Postgres s'y branche sans toucher à l'éditeur |
-| Authentification / comptes / permissions | ⚠️ partiel | Comptes, mots de passe, rôles administrateur / éditeur / client, accès par projet pour les clients (lecture en direct ou édition). Pas de connexion OAuth, pas de lien public sans compte, pas de restriction par projet pour les éditeurs de l'équipe |
+| Authentification / comptes / permissions | ⚠️ partiel | Comptes, mots de passe, rôles administrateur / éditeur / client, accès par projet pour les clients (lecture en direct ou édition). Pas de connexion OAuth, pas de restriction par projet pour les éditeurs de l'équipe |
 | Formulaires | ⚠️ partiel | Envoi vers StudioFlow (réponses, CSV, webhook) ou une URL. Pas encore : notification par e-mail, captcha, envoi de fichiers, message de confirmation sans quitter la page |
-| Publication / hébergement du site | ❌ | La vue client montre le site en direct, mais le site public s'obtient par l'export (ZIP) à déployer soi-même |
+| Publication / hébergement du site | ⚠️ partiel | Publication par SFTP (HTML + CSS) chez l'hébergeur du client. Pas encore : FTP simple, Cloudflare Pages, hébergement par le serveur StudioFlow lui-même, retour à une publication précédente (restaurer une version puis republier) |
 | shadcn/ui dans l'UI de l'éditeur | ⚠️ partiel | Composants d'UI maison sur Radix (les mêmes primitives que shadcn/ui), pour un style sur mesure |
 | dnd-kit | ⚠️ évalué, non retenu | Contrôleur pointer maison : DnD unifié entre bibliothèque, calques et canvas zoomé/transformé (voir ARCHITECTURE.md) |
 | Monaco | ⚠️ remplacé | CodeMirror 6 (plus léger, lint intégré) |

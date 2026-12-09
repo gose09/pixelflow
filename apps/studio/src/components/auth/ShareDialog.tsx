@@ -1,5 +1,5 @@
 "use client";
-import { Check, Copy, Link2, Loader2 } from "lucide-react";
+import { Check, Copy, Globe, Link2, Loader2, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -7,6 +7,7 @@ import { Select, TextInput } from "@/components/ui/field";
 import { useAuth } from "@/lib/auth-client";
 import { PROJECT_ROLES, PROJECT_ROLE_LABELS, type ProjectRole } from "@/lib/roles";
 
+interface PublicLink { token: string; label?: string; createdAt: string; expiresAt: string | null }
 interface ClientRow { id: string; name: string; username: string; color: string; access: ProjectRole | null }
 
 /**
@@ -20,12 +21,16 @@ export function ShareDialog({ project, open, onOpenChange }: { project: { id: st
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [invite, setInvite] = useState({ name: "", access: "viewer" as ProjectRole, link: "" });
+  const [links, setLinks] = useState<PublicLink[] | null>(null);
+  const [linkForm, setLinkForm] = useState({ label: "", days: "30" });
+  const linkUrl = (t: string) => `${window.location.origin}/p/${t}`;
   const liveUrl = typeof window === "undefined" ? "" : `${window.location.origin}/voir/${project.id}`;
 
   useEffect(() => {
     if (!open) return;
     setError(null);
     setInvite({ name: "", access: "viewer", link: "" });
+    void fetch(`/api/projects/${project.id}/public-links`).then(async (r) => (r.ok ? setLinks((await r.json()).links) : setLinks([])));
     void fetch(`/api/projects/${project.id}/access`).then(async (r) => {
       const d = await r.json();
       if (!r.ok) return setError(d.error ?? "Chargement impossible");
@@ -46,6 +51,14 @@ export function ShareDialog({ project, open, onOpenChange }: { project: { id: st
     await navigator.clipboard?.writeText(text).catch(() => {});
     setCopied(key);
     setTimeout(() => setCopied(null), 1500);
+  };
+
+  const linkApi = async (method: "POST" | "DELETE", body: unknown) => {
+    const r = await fetch(`/api/projects/${project.id}/public-links`, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const d = await r.json();
+    if (!r.ok) return setError(d.error ?? "Opération impossible");
+    setLinks(d.links);
+    if (d.link) void copy(linkUrl(d.link.token), d.link.token);
   };
 
   const createInvite = async () => {
@@ -71,6 +84,41 @@ export function ShareDialog({ project, open, onOpenChange }: { project: { id: st
             </Button>
           </div>
           <p className="mt-1 text-2xs text-muted">Il faut un compte pour l’ouvrir : un compte « Client » ne voit que les projets partagés avec lui.</p>
+        </div>
+
+        <div className="rounded-lg border border-line p-3" data-testid="public-links">
+          <p className="mb-0.5 flex items-center gap-1.5 font-medium"><Globe className="size-3.5" /> Lien d’aperçu public (sans compte)</p>
+          <p className="mb-2 text-2xs text-muted">Toute personne qui a le lien voit le site en direct, sans pouvoir rien modifier. Idéal pour un prospect. Révocable à tout moment.</p>
+          <div className="flex flex-wrap gap-2">
+            <TextInput value={linkForm.label} onChange={(e) => setLinkForm({ ...linkForm, label: e.target.value })} placeholder="Pour qui ? (facultatif)" className="h-8 w-44" aria-label="Pour qui est ce lien" />
+            <Select value={linkForm.days} onChange={(e) => setLinkForm({ ...linkForm, days: e.target.value })} className="w-36" aria-label="Durée du lien">
+              <option value="7">7 jours</option>
+              <option value="30">30 jours</option>
+              <option value="90">3 mois</option>
+              <option value="">Sans limite</option>
+            </Select>
+            <Button variant="primary" className="h-8" data-testid="public-link-create"
+              onClick={() => void linkApi("POST", { label: linkForm.label || undefined, days: linkForm.days ? Number(linkForm.days) : null })}>
+              Créer un lien
+            </Button>
+          </div>
+          {links && links.length > 0 && (
+            <ul className="mt-2 flex flex-col gap-1.5">
+              {links.map((l) => (
+                <li key={l.token} className="flex items-center gap-2" data-testid="public-link">
+                  <TextInput readOnly value={linkUrl(l.token)} className="h-7 flex-1 font-mono text-2xs" aria-label={`Lien public ${l.label ?? ""}`} onFocus={(e) => e.currentTarget.select()} />
+                  <span className="w-32 truncate text-2xs text-muted" title={l.label}>{l.label ? `${l.label} · ` : ""}{l.expiresAt ? `jusqu’au ${new Date(l.expiresAt).toLocaleDateString("fr-FR")}` : "sans limite"}</span>
+                  <button type="button" className="rounded p-1 text-muted hover:bg-panel-3 hover:text-fg" aria-label="Copier le lien" onClick={() => void copy(linkUrl(l.token), l.token)}>
+                    {copied === l.token ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                  </button>
+                  <button type="button" className="rounded p-1 text-muted hover:bg-panel-3 hover:text-danger" aria-label="Révoquer le lien" data-testid="public-link-revoke"
+                    onClick={() => void linkApi("DELETE", { token: l.token })}>
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {!authOn && <p className="rounded-lg bg-panel-3 p-3 text-2xs text-fg-2">Les comptes ne sont pas activés : créez d’abord le compte administrateur (menu du compte) pour inviter des clients.</p>}

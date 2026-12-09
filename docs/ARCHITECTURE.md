@@ -286,3 +286,23 @@ c'est le seul format ré-analysé vers le modèle. Les autres sont des projectio
 Ce sont de simples attributs (`data-sf-action`, `data-sf-target`, `hidden`) : le code React reste déclaratif et ré-analysable.
 Un script commun (`INTERACTIONS_JS`, délégation de clic + `aria-expanded` / `aria-selected`) est ajouté à l'aperçu et à
 chaque export qui en a besoin. Sur le canvas, les éléments masqués restent visibles (pointillés orange) pour rester éditables.
+
+## Scènes 3D (three.js)
+
+`model/scene3d.ts` : un élément porte `props.sceneShape` (`cube`, `sphere`, `torus`, `knot`, `icosahedron`, `model`),
+`sceneColor`, `sceneModel` (URL d'un `.glb`, passée par `sanitizeUrl`) et `sceneSpin`. Dans le code ce sont des attributs
+`data-sf-3d*` (ré-analysables, aller-retour inchangé). Le module `SCENE3D_JS` importe `three` par son nom :
+- les projets avec bundler (Next, Vue, Svelte, Astro, Solid) ajoutent la dépendance `three` et importent le module
+  (Next : composant client `app/Scenes3D.tsx` dans le layout ; Svelte : `onMount`) ;
+- les pages sans bundler (HTML, Angular) déclarent un *import map* vers jsDelivr ;
+- l'aperçu utilise un *import map* vers `/vendor/three/…`, servi localement (chemins filtrés par motif strict, CORS).
+Un `MutationObserver` monte les nouvelles scènes et libère celles qui disparaissent (navigation côté client).
+Sur le canvas, `editor/canvas/SceneCanvas.tsx` dessine la scène en direct (pointer-events désactivés pour garder la sélection).
+Les `.glb` sont acceptés dans les médias (signature `glTF`, 30 Mo max).
+
+## Modèles de site
+
+`templates/sites.ts` : `SITE_TEMPLATES` (thème, pages faites de blocs, dictionnaire de textes) et
+`createProjectFromTemplate`. `POST /api/projects` accepte `{ name, template }` ou `{ name, from }` (copie d'un projet
+marqué `settings.template`). Une section pleine largeur (`section`, `header`, `footer`) insérée depuis la bibliothèque
+se place toujours au niveau de la page, après la section sélectionnée (`pageLevel` dans `editor/actions.ts`).

@@ -27,7 +27,9 @@ export async function GET(req: Request, { params }: Ctx) {
     if (builtin) return new Response(builtin.content, { headers: { ...SAFE_HEADERS, "Content-Type": builtin.mime } });
     const bytes = await repo().readAsset(id, file);
     if (!bytes) return new Response("Not found", { status: 404 });
-    return new Response(bytes as unknown as BodyInit, { headers: { ...SAFE_HEADERS, "Content-Type": mimeFor(file) } });
+    // 3D models are read with fetch() by the sandboxed preview (opaque origin): CORS, never credentials.
+    const cors: Record<string, string> = file.toLowerCase().endsWith(".glb") ? { "Access-Control-Allow-Origin": "*" } : {};
+    return new Response(bytes as unknown as BodyInit, { headers: { ...SAFE_HEADERS, ...cors, "Content-Type": mimeFor(file) } });
   });
 }
 

@@ -7,7 +7,7 @@ import { TextInput } from "@/components/ui/field";
 import { beginDrag } from "../canvas/dnd";
 import { useEditor } from "../store";
 
-const ACCEPT = ".png,.jpg,.jpeg,.webp,.gif,.svg,.avif,.woff,.woff2,.ttf,.otf,.mp4,.webm,.pdf";
+const ACCEPT = ".png,.jpg,.jpeg,.webp,.gif,.svg,.avif,.woff,.woff2,.ttf,.otf,.mp4,.webm,.pdf,.glb";
 
 function formatSize(b: number) {
   return b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} Mo` : `${Math.max(1, Math.round(b / 1024))} Ko`;

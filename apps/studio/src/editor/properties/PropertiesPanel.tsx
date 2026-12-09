@@ -1,6 +1,7 @@
 "use client";
 import {
   ANIMATION_DIRECTIONS, ANIMATION_EASINGS, BUILTIN_ANIMATIONS, CATEGORY_LABELS, CLASS_RE, CLICK_ACTIONS, CLICK_ACTION_LABELS, ICON_NAMES, TW_THEME,
+  SCENE_SHAPES, SCENE_SHAPE_LABELS, SCENE_SPEEDS, isSceneShape,
   addAnimationDef, clickTargetNode, ensureElementId, isClickAction, parseClassList, type ClickAction,
   countInstances, renameNode, setAnimation, setProp, setStyle, setTag, staggerChildren, type Animation, type SFNode,
 } from "@studioflow/core";
@@ -40,6 +41,7 @@ export function PropertiesPanel({ section = "design" }: { section?: "design" | "
           <>
             {nodes.length === 1 && <ComponentSection />}
             {nodes.length === 1 && <ContentSection node={node} />}
+            {nodes.length === 1 && isSceneShape(node.props.sceneShape) && <SceneSection node={node} />}
             <Section title="Taille">
               <div className="grid grid-cols-2 gap-2">
                 <StyleBox k="width" label="L" title="Largeur" list="sf-size" />
@@ -471,6 +473,51 @@ export function AnimationOptions() {
   );
 }
 
+/** "Scène 3D": three.js object drawn in the element (data-sf-3d…, see core/model/scene3d.ts). */
+function SceneSection({ node }: { node: SFNode }) {
+  const project = useEditor((s) => s.project);
+  const models = project?.assets.filter((a) => a.fileName.toLowerCase().endsWith(".glb")) ?? [];
+  const set = (prop: string, v: string | undefined, label = "Scène 3D") =>
+    useEditor.getState().commit(label, (_p, pg) => setProp(pg, node.id, prop, v), { coalesce: `prop:${prop}:${node.id}` });
+  const shape = isSceneShape(node.props.sceneShape) ? node.props.sceneShape : "cube";
+  const color = /^#[0-9a-f]{6}$/i.test(node.props.sceneColor ?? "") ? node.props.sceneColor! : "#2563eb";
+  return (
+    <Section key={node.id} title="Scène 3D" defaultOpen>
+      <Row label="Forme">
+        <Select aria-label="Forme 3D" value={shape} onChange={(e) => set("sceneShape", e.target.value)} data-testid="scene-shape">
+          {SCENE_SHAPES.map((v) => <option key={v} value={v}>{SCENE_SHAPE_LABELS[v]}</option>)}
+        </Select>
+      </Row>
+      {shape === "model" ? (
+        <>
+          <Row label="Modèle">
+            <Select aria-label="Modèle 3D" value={node.props.sceneModel ?? ""} onChange={(e) => set("sceneModel", e.target.value || undefined)} data-testid="scene-model">
+              <option value="">{models.length ? "Choisir un fichier .glb…" : "Importez un .glb dans Médias"}</option>
+              {models.map((a) => <option key={a.id} value={`/assets/${a.fileName}`}>{a.name}</option>)}
+              {node.props.sceneModel && !node.props.sceneModel.startsWith("/assets/") && <option value={node.props.sceneModel}>{node.props.sceneModel}</option>}
+            </Select>
+          </Row>
+          <PropInput node={node} prop="sceneModel" label="URL" placeholder="https://…/modele.glb" />
+        </>
+      ) : (
+        <Row label="Couleur">
+          <input type="color" aria-label="Couleur de l'objet 3D" value={color} onChange={(e) => set("sceneColor", e.target.value)}
+            className="h-7 w-9 shrink-0 cursor-pointer rounded border border-line bg-transparent p-0.5" data-testid="scene-color" />
+          <TextInput aria-label="Couleur (hex)" value={color} key={color} onChange={(e) => /^#[0-9a-f]{6}$/i.test(e.target.value) && set("sceneColor", e.target.value)}
+            onKeyDown={(e) => e.stopPropagation()} className="font-mono" />
+        </Row>
+      )}
+      <Row label="Rotation">
+        <Segmented className="flex-1" value={SCENE_SPEEDS.some((o) => o.value === node.props.sceneSpin) ? node.props.sceneSpin : "1"}
+          options={SCENE_SPEEDS.map((o) => ({ value: o.value, label: o.label }))} onChange={(v) => set("sceneSpin", v)} />
+      </Row>
+      <p className="text-2xs leading-relaxed text-muted">
+        Objet animé avec three.js, orientable à la souris ou au doigt sur le site. La hauteur se règle dans Taille ; le fond de l'élément reste visible derrière l'objet.
+      </p>
+    </Section>
+  );
+}
+
 /** "Au clic": show / hide / toggle / tab another element (data-sf-action + data-sf-target). */
 function ClickSection({ node }: { node: SFNode }) {
   const page = useEditor((s) => currentPage(s))!;
@@ -524,8 +571,8 @@ function ClickSection({ node }: { node: SFNode }) {
           )}
         </Row>
       )}
-      <Row label="Au chargement">
-        <Segmented value={node.props.hidden === "true" ? "hidden" : "visible"}
+      <Row label="Au départ">
+        <Segmented className="flex-1" value={node.props.hidden === "true" ? "hidden" : "visible"}
           options={[{ value: "visible", label: "Visible" }, { value: "hidden", label: "Masqué" }]}
           onChange={(v) => s().commit("Masqué au chargement", (_p, pg) => setProp(pg, node.id, "hidden", v === "hidden" ? "true" : undefined))} />
       </Row>

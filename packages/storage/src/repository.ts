@@ -8,6 +8,8 @@ export interface ProjectSummary {
   pageCount: number;
   /** Shared as a library (settings.library). */
   library?: boolean;
+  /** Offered as a starting point for new projects (settings.template). */
+  template?: boolean;
 }
 
 export interface VersionSummary {

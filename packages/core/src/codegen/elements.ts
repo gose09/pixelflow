@@ -68,4 +68,9 @@ export const COMMON_ATTRS: AttrSpec[] = [
   { prop: "hidden", attr: "hidden", kind: "boolean" },
   { prop: "clickAction", attr: "data-sf-action", kind: "string" },
   { prop: "clickTarget", attr: "data-sf-target", kind: "string" },
+  // 3D scenes (model/scene3d.ts): shape, colour, .glb model and spin speed.
+  { prop: "sceneShape", attr: "data-sf-3d", kind: "string" },
+  { prop: "sceneColor", attr: "data-sf-3d-color", kind: "string" },
+  { prop: "sceneModel", attr: "data-sf-3d-model", kind: "url" },
+  { prop: "sceneSpin", attr: "data-sf-3d-spin", kind: "string" },
 ];

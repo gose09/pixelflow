@@ -12,10 +12,11 @@ import {
 } from "../codegen/targets";
 import { animationKeyframes } from "../model/animations";
 import { INTERACTIONS_JS, projectHasInteractions } from "../model/interactions";
+import { SCENE3D_JS, THREE_VERSION, projectHasScenes, threeImportMap } from "../model/scene3d";
 import type { Project } from "../model/schema";
 import { exportProjectJson } from "./json";
 import { frameworkComponents } from "../codegen/components-markup";
-import { collectAssets, exportNextProject, projectSlug, type ExportOptions, type ExportResult, type FileMap } from "./next-project";
+import { collectAssets, exportNextProject, nextScene3dFiles, projectSlug, type ExportOptions, type ExportResult, type FileMap } from "./next-project";
 
 const json = (v: unknown) => JSON.stringify(v, null, 2) + "\n";
 
@@ -59,7 +60,10 @@ export const TARGET_VERSIONS = {
   postcss: "^8.5.0",
 } as const;
 
-const pick = (...names: (keyof typeof TARGET_VERSIONS)[]) => Object.fromEntries(names.map((n) => [n, TARGET_VERSIONS[n]]));
+/** three.js, only for projects that contain a 3D scene. */
+const threeDep = (project: Project): Record<string, string> => (projectHasScenes(project) ? { three: `^${THREE_VERSION}` } : {});
+
+const pick = (...names: (keyof typeof TARGET_VERSIONS)[]): Record<string, string> => Object.fromEntries(names.map((n) => [n, TARGET_VERSIONS[n]]));
 
 function warnings(project: Project, target: CodeTarget): string[] {
   const out: string[] = [];
@@ -117,6 +121,7 @@ async function exportHtml(project: Project, styling: "tailwind" | "css", options
   }
   files["styles/site.css"] = htmlSiteCss(project, styling);
   if (projectHasInteractions(project)) files["scripts/interactions.js"] = INTERACTIONS_JS;
+  if (projectHasScenes(project)) files["scripts/scene3d.js"] = SCENE3D_JS;
   files["README.md"] = readme(project, styling === "css" ? "html-css" : "html-tailwind",
     `Aucune installation : ouvrir \`index.html\` dans un navigateur. Pour un vrai serveur local :\n\n\`\`\`bash\nnpx serve .\n\`\`\`` +
       (styling === "tailwind"
@@ -140,6 +145,8 @@ async function exportReactCss(project: Project, options: ExportOptions, warns: s
   const anyIcons = project.pages.some((p) => collectIcons(p.nodes, p.rootId).length > 0 || p.codeOverride?.code.includes("lucide-react"));
   const deps = pick("next", "react", "react-dom");
   if (anyIcons) deps["lucide-react"] = TARGET_VERSIONS["lucide-react"];
+  const scenes = projectHasScenes(project);
+  if (scenes) deps.three = `^${THREE_VERSION}`;
   files["package.json"] = json({
     name: projectSlug(project.name), version: "0.1.0", private: true,
     scripts: { dev: "next dev", build: "next build", start: "next start" },
@@ -160,9 +167,10 @@ async function exportReactCss(project: Project, options: ExportOptions, warns: s
   files["app/globals.css"] = siteCss(project, "/assets/");
   const home = project.pages.find((p) => p.isHome) ?? project.pages[0]!;
   const interactive = projectHasInteractions(project);
+  if (scenes) Object.assign(files, nextScene3dFiles());
   if (interactive) files["public/sf-interactions.js"] = INTERACTIONS_JS;
   files["app/layout.tsx"] = `import type { Metadata } from "next";
-${interactive ? `import Script from "next/script";\n` : ""}import "./globals.css";
+${interactive ? `import Script from "next/script";\n` : ""}${scenes ? `import Scenes3D from "./Scenes3D";\n` : ""}import "./globals.css";
 
 export const metadata: Metadata = {
   title: ${jsxString(home.seo.title || project.name)},
@@ -173,7 +181,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang=${jsxString(project.settings.lang)}>
       <body>
-        {children}${interactive ? `\n        <Script src="/sf-interactions.js" strategy="afterInteractive" />` : ""}
+        {children}${interactive ? `\n        <Script src="/sf-interactions.js" strategy="afterInteractive" />` : ""}${scenes ? `\n        <Scenes3D />` : ""}
       </body>
     </html>
   );
@@ -201,7 +209,7 @@ async function exportVue(project: Project, options: ExportOptions, warns: string
   files["package.json"] = json({
     name: projectSlug(project.name), version: "0.1.0", private: true, type: "module",
     scripts: { dev: "vite", build: "vite build", preview: "vite preview" },
-    dependencies: pick("vue", "vue-router"),
+    dependencies: { ...pick("vue", "vue-router"), ...threeDep(project) },
     devDependencies: pick("vite", "@vitejs/plugin-vue", "tailwindcss", "@tailwindcss/vite"),
   });
   files["vite.config.js"] = `import { defineConfig } from "vite";
@@ -229,11 +237,13 @@ export default defineConfig({
 `;
   const interactive = projectHasInteractions(project);
   if (interactive) files["src/interactions.js"] = INTERACTIONS_JS;
+  const scenes = projectHasScenes(project);
+  if (scenes) files["src/scene3d.js"] = SCENE3D_JS;
   files["src/main.js"] = `import { createApp } from "vue";
 import App from "./App.vue";
 import { router } from "./router.js";
 import "./style.css";
-${interactive ? `import "./interactions.js";\n` : ""}
+${interactive ? `import "./interactions.js";\n` : ""}${scenes ? `import "./scene3d.js";\n` : ""}
 createApp(App).use(router).mount("#app");
 `;
   files["src/App.vue"] = `<template>\n  <RouterView />\n</template>\n`;
@@ -284,7 +294,7 @@ async function exportSvelte(project: Project, options: ExportOptions, warns: str
   files["package.json"] = json({
     name: projectSlug(project.name), version: "0.1.0", private: true, type: "module",
     scripts: { dev: "vite dev", build: "vite build", preview: "vite preview", prepare: "svelte-kit sync || echo ''" },
-    devDependencies: pick("@sveltejs/adapter-static", "@sveltejs/kit", "@sveltejs/vite-plugin-svelte", "svelte", "vite", "tailwindcss", "@tailwindcss/vite"),
+    devDependencies: { ...pick("@sveltejs/adapter-static", "@sveltejs/kit", "@sveltejs/vite-plugin-svelte", "svelte", "vite", "tailwindcss", "@tailwindcss/vite"), ...threeDep(project) },
   });
   files["svelte.config.js"] = `import adapter from "@sveltejs/adapter-static";
 
@@ -323,7 +333,9 @@ export default defineConfig({
   files["src/app.css"] = tailwindEntryCss(project, { importTailwind: true, assetPrefix: "/assets/" });
   const interactive = projectHasInteractions(project);
   if (interactive) files["src/lib/interactions.js"] = INTERACTIONS_JS;
-  files["src/routes/+layout.svelte"] = `<script>\n  import "../app.css";\n${interactive ? `  import "$lib/interactions.js";\n` : ""}\n  let { children } = $props();\n</script>\n\n{@render children()}\n`;
+  const scenes = projectHasScenes(project);
+  if (scenes) files["src/lib/scene3d.js"] = SCENE3D_JS;
+  files["src/routes/+layout.svelte"] = `<script>\n  import "../app.css";\n${interactive ? `  import "$lib/interactions.js";\n` : ""}${scenes ? `  import { onMount } from "svelte";\n\n  // Scènes 3D : three.js ne tourne que dans le navigateur.\n  onMount(() => import("$lib/scene3d.js"));\n` : ""}\n  let { children } = $props();\n</script>\n\n{@render children()}\n`;
   files["src/routes/+layout.js"] = `// Site statique : chaque page est pré-rendue en HTML.\nexport const prerender = true;\n`;
   const sc = frameworkComponents(project, "svelte");
   for (const [path, code] of sc.files) files[path] = code;
@@ -344,7 +356,7 @@ async function exportAstro(project: Project, options: ExportOptions, warns: stri
   files["package.json"] = json({
     name: projectSlug(project.name), version: "0.1.0", private: true, type: "module",
     scripts: { dev: "astro dev", build: "astro build", preview: "astro preview" },
-    dependencies: pick("astro", "tailwindcss", "@tailwindcss/vite"),
+    dependencies: { ...pick("astro", "tailwindcss", "@tailwindcss/vite"), ...threeDep(project) },
   });
   files["astro.config.mjs"] = `import { defineConfig } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
@@ -358,6 +370,8 @@ export default defineConfig({
   files["src/styles/global.css"] = tailwindEntryCss(project, { importTailwind: true, assetPrefix: "/assets/" });
   const interactive = projectHasInteractions(project);
   if (interactive) files["src/scripts/interactions.js"] = INTERACTIONS_JS;
+  const scenes = projectHasScenes(project);
+  if (scenes) files["src/scripts/scene3d.js"] = SCENE3D_JS;
   files["src/layouts/Layout.astro"] = `---
 import "../styles/global.css";
 
@@ -380,7 +394,7 @@ const { title, description, image } = Astro.props;
     {image && <meta property="og:image" content={image} />}
   </head>
   <body class="antialiased">
-    <slot />${interactive ? `\n    <script>\n      import "../scripts/interactions.js";\n    </script>` : ""}
+    <slot />${interactive ? `\n    <script>\n      import "../scripts/interactions.js";\n    </script>` : ""}${scenes ? `\n    <script>\n      import "../scripts/scene3d.js";\n    </script>` : ""}
   </body>
 </html>
 `;
@@ -404,7 +418,7 @@ async function exportSolid(project: Project, options: ExportOptions, warns: stri
   files["package.json"] = json({
     name: projectSlug(project.name), version: "0.1.0", private: true, type: "module",
     scripts: { dev: "vite", build: "vite build", preview: "vite preview" },
-    dependencies: pick("solid-js", "@solidjs/router", "@solidjs/meta"),
+    dependencies: { ...pick("solid-js", "@solidjs/router", "@solidjs/meta"), ...threeDep(project) },
     devDependencies: pick("vite", "vite-plugin-solid", "tailwindcss", "@tailwindcss/vite"),
   });
   files["vite.config.js"] = `import { defineConfig } from "vite";
@@ -431,6 +445,8 @@ export default defineConfig({
 `;
   const interactive = projectHasInteractions(project);
   if (interactive) files["src/interactions.js"] = INTERACTIONS_JS;
+  const scenes = projectHasScenes(project);
+  if (scenes) files["src/scene3d.js"] = SCENE3D_JS;
   const routes = project.pages.map((p) =>
     `        <Route path={${jsxString(p.path)}} component={lazy(() => import("./pages/${pageComponentName(p)}.jsx"))} />`);
   files["src/index.jsx"] = `import { lazy } from "solid-js";
@@ -438,7 +454,7 @@ import { render } from "solid-js/web";
 import { Router, Route } from "@solidjs/router";
 import { MetaProvider } from "@solidjs/meta";
 import "./index.css";
-${interactive ? `import "./interactions.js";\n` : ""}
+${interactive ? `import "./interactions.js";\n` : ""}${scenes ? `import "./scene3d.js";\n` : ""}
 render(
   () => (
     <MetaProvider>
@@ -527,6 +543,8 @@ async function exportAngular(project: Project, options: ExportOptions, warns: st
   files[".gitignore"] = `node_modules\ndist\n.angular\n`;
   const interactive = projectHasInteractions(project);
   if (interactive) files["public/sf-interactions.js"] = INTERACTIONS_JS;
+  const scenes = projectHasScenes(project);
+  if (scenes) files["public/sf-scene3d.js"] = SCENE3D_JS;
   const home = project.pages.find((p) => p.isHome) ?? project.pages[0]!;
   files["src/index.html"] = `<!doctype html>
 <html lang="${escapeAttr(project.settings.lang)}">
@@ -534,7 +552,7 @@ async function exportAngular(project: Project, options: ExportOptions, warns: st
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${escapeText(home.seo.title || project.name)}</title>
-    <base href="/" />${interactive ? `\n    <script src="/sf-interactions.js" defer></script>` : ""}
+    <base href="/" />${interactive ? `\n    <script src="/sf-interactions.js" defer></script>` : ""}${scenes ? `\n    <script type="importmap">${threeImportMap()}</script>\n    <script type="module" src="/sf-scene3d.js"></script>` : ""}
   </head>
   <body class="antialiased">
     <app-root></app-root>

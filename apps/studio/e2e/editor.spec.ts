@@ -418,3 +418,36 @@ test("click interactions: ready-made blocks and the Au clic panel, live in the p
   await f.getByRole("button", { name: "Découvrir nos services" }).click();
   await expect(text).toBeHidden();
 });
+
+test("site templates and 3D scenes", async ({ page: p }) => {
+  // A whole site from a template: pages, texts and navigation.
+  await p.goto("/");
+  await p.getByTestId("new-project-name").fill("E2E Bistrot");
+  await p.getByTestId("site-template-restaurant").click();
+  await expect(p.getByTestId("editor")).toBeVisible();
+  await expect(p.locator("[data-sf-frame]")).toContainText("Une cuisine de saison");
+  await expect(p.locator("[data-sf-frame]").getByRole("link", { name: "La carte", exact: true })).toHaveAttribute("href", "/carte");
+
+  // A 3D scene: drawn on the canvas, settings in the panel, live in the preview (code: unit tests).
+  await p.getByTestId("tab-add").click();
+  await p.getByTestId("tpl-scene-3d").click();
+  await expect(p.locator("[data-sf-frame] canvas")).toHaveCount(1);
+  await p.locator('[data-sf-frame] [data-sf-type="container"]').filter({ has: p.locator("canvas") }).last().click({ position: { x: 10, y: 10 } });
+  await p.getByTestId("scene-shape").selectOption("knot");
+  await expect(p.getByTestId("scene-shape")).toHaveValue("knot");
+  await p.getByTestId("mode-preview").click();
+  const f = p.frameLocator('iframe[title="Aperçu de la page"]');
+  await expect(f.locator("canvas[data-sf-3d-canvas]")).toHaveCount(1, { timeout: 10_000 });
+
+  // Save the project as a template and start a new one from it.
+  await waitSaved(p);
+  await p.goto("/");
+  const card = p.getByTestId("project-card").filter({ hasText: "E2E Bistrot" }).locator("..");
+  await card.hover();
+  await card.getByRole("button", { name: /Actions pour/ }).click();
+  await p.getByRole("menuitem", { name: "Enregistrer comme modèle" }).click();
+  await expect(p.getByTestId("user-template")).toHaveCount(1);
+  await p.getByTestId("user-template").click();
+  await expect(p.getByTestId("editor")).toBeVisible();
+  await expect(p.locator("[data-sf-frame]")).toContainText("Une cuisine de saison");
+});

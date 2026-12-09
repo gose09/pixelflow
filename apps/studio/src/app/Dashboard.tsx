@@ -1,5 +1,6 @@
 "use client";
-import { ArrowRight, FileUp, Loader2, MonitorDown, MoreHorizontal, Plus, Trash2, Users } from "lucide-react";
+import { SITE_TEMPLATES, type SiteTemplate } from "@studioflow/core";
+import { ArrowRight, Bookmark, FileUp, LayoutTemplate, Loader2, MonitorDown, MoreHorizontal, Plus, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -10,7 +11,31 @@ import { Logo } from "@/editor/TopBar";
 import { DesktopUpdateButton } from "@/components/desktop/UpdateButton";
 import { AccountMenu } from "@/components/auth/AccountMenu";
 
-interface Summary { id: string; name: string; updatedAt: string; pageCount: number; library?: boolean }
+interface Summary { id: string; name: string; updatedAt: string; pageCount: number; library?: boolean; template?: boolean }
+
+/** Miniature of a site template, drawn with its own colours. */
+function TemplatePreview({ t }: { t: SiteTemplate["preview"] }) {
+  return (
+    <div className="flex aspect-[16/10] flex-col gap-1.5 rounded-lg border border-line p-2.5" style={{ background: t.background }} aria-hidden>
+      <div className="flex items-center gap-1">
+        <span className="size-2 rounded-sm" style={{ background: t.accent }} />
+        <span className="h-1 w-6 rounded bg-black/60" />
+        <span className="ml-auto h-1 w-3 rounded bg-black/20" />
+        <span className="h-1 w-3 rounded bg-black/20" />
+        <span className="h-2 w-5 rounded-sm" style={{ background: t.accent }} />
+      </div>
+      <div className="mt-1 flex flex-1 flex-col items-center justify-center gap-1">
+        <span className={t.serif ? "font-serif text-base font-semibold leading-none text-black/80" : "text-base font-bold leading-none text-black/80"}>Aa</span>
+        <span className="h-1 w-3/5 rounded bg-black/25" />
+        <span className="h-1 w-2/5 rounded bg-black/15" />
+        <span className="mt-1 h-2.5 w-10 rounded-sm" style={{ background: t.accent }} />
+      </div>
+      <div className="grid grid-cols-3 gap-1">
+        {[0, 1, 2].map((i) => <span key={i} className="h-3 rounded-sm bg-white/80 ring-1 ring-black/5" />)}
+      </div>
+    </div>
+  );
+}
 
 function relative(iso: string) {
   const d = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -42,6 +67,20 @@ export function Dashboard() {
     setBusy(false);
     if (!res.ok) return setError([data.error, ...(data.issues ?? [])].filter(Boolean).join(" — "));
     router.push(`/editor/${data.id}`);
+  };
+
+  /** Offer (or stop offering) a project as a starting point for new ones. */
+  const toggleTemplate = async (s: Summary) => {
+    const res = await fetch(`/api/projects/${s.id}`);
+    if (!res.ok) return setError("Projet introuvable");
+    const project = await res.json();
+    project.settings = { ...project.settings, template: s.template ? undefined : true };
+    const saved = await fetch(`/api/projects/${s.id}`, {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ project, expectedUpdatedAt: project.updatedAt }),
+    });
+    if (!saved.ok) setError("Impossible d'enregistrer le modèle");
+    void load();
   };
 
   const importFile = async (f: File | undefined) => {
@@ -84,7 +123,36 @@ export function Dashboard() {
         </form>
         {error && <p className="mt-3 text-xs text-danger" role="alert">{error}</p>}
 
-        <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <section className="mt-10" aria-labelledby="templates-title">
+          <h2 id="templates-title" className="flex items-center gap-2 text-sm font-semibold"><LayoutTemplate className="size-4 text-muted" /> Partir d'un modèle</h2>
+          <p className="mt-0.5 text-xs text-muted">Un site complet (pages, textes, couleurs) que vous modifiez ensuite librement. Le nom saisi ci-dessus est utilisé s'il est rempli.</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-5" data-testid="site-templates">
+            {SITE_TEMPLATES.map((t) => (
+              <button key={t.id} type="button" disabled={busy} data-testid={`site-template-${t.id}`}
+                onClick={() => void create({ name: name.trim() || t.label, template: t.id })}
+                className="group rounded-xl border border-line bg-panel p-2 text-left transition-all hover:border-accent/60 hover:shadow-md disabled:opacity-60">
+                <TemplatePreview t={t.preview} />
+                <p className="mt-2 px-0.5 text-xs font-medium">{t.label}</p>
+                <p className="px-0.5 text-2xs leading-snug text-muted">{t.pages.length} pages · {t.description}</p>
+              </button>
+            ))}
+            {projects?.filter((p) => p.template).map((p) => (
+              <button key={p.id} type="button" disabled={busy} data-testid="user-template"
+                onClick={() => void create({ name: name.trim() || `${p.name} (copie)`, from: p.id })}
+                className="group rounded-xl border border-line bg-panel p-2 text-left transition-all hover:border-accent/60 hover:shadow-md disabled:opacity-60">
+                <div className="flex aspect-[16/10] items-end rounded-lg bg-[radial-gradient(120%_120%_at_0%_0%,#ffe9d6_0%,#f6f7f9_65%)] p-2.5">
+                  <span className="text-sm font-semibold tracking-tight text-fg/90">{p.name}</span>
+                </div>
+                <p className="mt-2 flex items-center gap-1 px-0.5 text-xs font-medium"><Bookmark className="size-3 text-accent" /> {p.name}</p>
+                <p className="px-0.5 text-2xs leading-snug text-muted">Mon modèle · {p.pageCount} page{p.pageCount > 1 ? "s" : ""}</p>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <h2 className="mt-10 text-sm font-semibold">Mes projets</h2>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {projects === null && <Loader2 className="size-5 animate-spin text-muted" />}
           {projects?.length === 0 && (
             <p className="col-span-full rounded-xl border border-dashed border-line p-10 text-center text-sm text-muted">Aucun projet pour l'instant. Créez le premier ci-dessus.</p>
@@ -96,7 +164,7 @@ export function Dashboard() {
                   <span className="text-lg font-semibold tracking-tight text-fg/90">{p.name}</span>
                 </div>
                 <p className="truncate text-sm font-medium">{p.name}</p>
-                <p className="mt-0.5 text-2xs text-muted">{p.library && <span className="mr-1 rounded bg-component/10 px-1 py-px font-medium text-component">Bibliothèque</span>}{p.pageCount} page{p.pageCount > 1 ? "s" : ""} · modifié {relative(p.updatedAt)}</p>
+                <p className="mt-0.5 text-2xs text-muted">{p.library && <span className="mr-1 rounded bg-component/10 px-1 py-px font-medium text-component">Bibliothèque</span>}{p.template && <span className="mr-1 rounded bg-accent/10 px-1 py-px font-medium text-accent">Modèle</span>}{p.pageCount} page{p.pageCount > 1 ? "s" : ""} · modifié {relative(p.updatedAt)}</p>
                 <ArrowRight className="absolute bottom-4 right-4 size-4 text-muted opacity-0 transition-opacity group-hover:opacity-100" />
               </Link>
               <div className="absolute right-3 top-3">
@@ -107,6 +175,9 @@ export function Dashboard() {
                     </button>
                   </MenuTrigger>
                   <MenuContent align="end">
+                    <MenuItem onSelect={() => void toggleTemplate(p)} data-testid="toggle-template">
+                      <Bookmark className="size-3" /> {p.template ? "Retirer des modèles" : "Enregistrer comme modèle"}
+                    </MenuItem>
                     <MenuItem onSelect={() => { window.location.href = `/api/projects/${p.id}/export?format=json`; }}>Exporter en JSON</MenuItem>
                     <MenuItem danger onSelect={async () => {
                       if (!window.confirm(`Supprimer définitivement « ${p.name} » ?`)) return;

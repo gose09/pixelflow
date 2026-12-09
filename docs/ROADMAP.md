@@ -29,6 +29,8 @@ bureau avec mises à jour, tests unitaires/intégration/E2E. Détails : [README]
 | Optimisation d'images (redimensionnement, conversion WebP) | ❌ | Les fichiers sont exportés tels quels |
 | Thème clair de l'éditeur | ❌ | |
 | Interactions au clic | ⚠️ partiel | Afficher, masquer, basculer, onglets (`data-sf-action`/`data-sf-target` + `hidden`, petit script commun à tous les langages). Pas encore : états visuels de l'élément cliqué (onglet actif stylé, chevron qui pivote) éditables visuellement, ni de modales avec fond |
+| Scènes 3D | ⚠️ partiel | Formes, couleur, rotation, modèles `.glb` ; orientables à la souris. Pas encore : lumières, matériaux et caméra réglables, animation au scroll, plusieurs objets par scène. Dans l'aperçu, un `.glb` importé ne se charge que sans comptes (l'aperçu isolé n'envoie pas le cookie de session) ; canvas et exports non concernés |
+| Modèles de site | ✅ | 5 sites complets + « Enregistrer comme modèle ». Pas encore : partager un modèle entre plusieurs serveurs (passer par l'export / import JSON) |
 | Animations 3D (rotateX/Y, perspective) et couleurs animées | ❌ | Les timelines couvrent opacité, déplacement, échelle, rotation, flou |
 | Édition du code en Vue / Svelte / Astro / SolidJS / Angular / HTML | ❌ | Ces langages sont générés à sens unique (lecture seule) ; seul React + Tailwind est ré-analysé vers le design |
 | Composants dans les langages autres que React | ⚠️ partiel | Vue, Svelte, Astro et SolidJS : fichiers séparés (props de contenu + `variant`, sections nommées). HTML, Angular et React + CSS Modules : composants écrits en ligne. Les pages en code React personnalisé n'existent qu'en React + Tailwind |

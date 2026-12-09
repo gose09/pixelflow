@@ -48,6 +48,18 @@ export function fragmentForPayload(project: Project, payload: { kind: string; te
   return null;
 }
 
+/** Page-level blocks (sections, header, footer) never nest: they go after the selected top-level block. */
+const PAGE_LEVEL_TAGS = new Set(["section", "header", "footer"]);
+function pageLevel(page: Page, target: { parentId: string; index: number }, fragment: Fragment) {
+  const root = fragment.nodes[fragment.rootId];
+  if (!root || root.type !== "container" || !PAGE_LEVEL_TAGS.has(root.tag ?? "") || target.parentId === page.rootId) return target;
+  let top = target.parentId;
+  for (let up = findParentId(page.nodes, top); up && up !== page.rootId; up = findParentId(page.nodes, up)) top = up;
+  const rootNode = page.nodes[page.rootId]!;
+  const at = rootNode.children.indexOf(top);
+  return { parentId: page.rootId, index: at === -1 ? rootNode.children.length : at + 1 };
+}
+
 /** A component copy never goes inside another copy: it is placed right after it. */
 function outsideInstance(page: Page, target: { parentId: string; index: number }, fragment: Fragment) {
   if (!fragment.nodes[fragment.rootId]?.instance) return target;
@@ -59,7 +71,7 @@ function outsideInstance(page: Page, target: { parentId: string; index: number }
 export function insertFragmentAt(fragment: Fragment, label: string, at?: { parentId: string; index: number }) {
   let newId = "";
   const ok = ed().commit(`Insert ${label}`, (_p, page) => {
-    const target = outsideInstance(page, at ?? insertionPoint(page, ed().selection), fragment);
+    const target = outsideInstance(page, at ?? pageLevel(page, insertionPoint(page, ed().selection), fragment), fragment);
     newId = insertFragment(page, target.parentId, target.index, fragment);
   });
   if (ok) ed().select([newId]);

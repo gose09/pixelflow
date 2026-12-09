@@ -10,6 +10,7 @@ import { toComponentName } from "../security/sanitize";
 import { animationKeyframes, projectAnimationCss } from "../model/animations";
 import { exportProjectJson } from "./json";
 import { INTERACTIONS_JS, projectHasInteractions } from "../model/interactions";
+import { SCENE3D_JS, THREE_VERSION, projectHasScenes } from "../model/scene3d";
 import { componentApis, componentFile, instanceRefs, usedRefs, type InstanceRefs } from "./react-components";
 
 export type FileContent = string | Uint8Array;
@@ -208,6 +209,7 @@ export async function exportNextProject(project: Project, options: ExportOptions
 
   const deps: Record<string, string> = { next: VERSIONS.next, react: VERSIONS.react, "react-dom": VERSIONS["react-dom"] };
   if (anyIcons) deps["lucide-react"] = VERSIONS["lucide-react"];
+  if (projectHasScenes(project)) deps.three = `^${THREE_VERSION}`;
   files["package.json"] = JSON.stringify({
     name: slug(project.name),
     version: "0.1.0",
@@ -242,8 +244,10 @@ export async function exportNextProject(project: Project, options: ExportOptions
   const home = project.pages.find((p) => p.isHome) ?? project.pages[0]!;
   const interactive = projectHasInteractions(project);
   if (interactive) files["public/sf-interactions.js"] = INTERACTIONS_JS;
+  const scenes = projectHasScenes(project);
+  if (scenes) Object.assign(files, nextScene3dFiles());
   files["app/layout.tsx"] = `import type { Metadata } from "next";
-${interactive ? `import Script from "next/script";\n` : ""}import "./globals.css";
+${interactive ? `import Script from "next/script";\n` : ""}${scenes ? `import Scenes3D from "./Scenes3D";\n` : ""}import "./globals.css";
 
 export const metadata: Metadata = {
   title: ${jsxString(home.seo.title || project.name)},
@@ -254,7 +258,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang=${jsxString(project.settings.lang)}>
       <body className="antialiased">
-        {children}${interactive ? `\n        <Script src="/sf-interactions.js" strategy="afterInteractive" />` : ""}
+        {children}${interactive ? `\n        <Script src="/sf-interactions.js" strategy="afterInteractive" />` : ""}${scenes ? `\n        <Scenes3D />` : ""}
       </body>
     </html>
   );
@@ -318,4 +322,23 @@ export async function zipFiles(files: FileMap, rootFolder = "studioflow-export")
   const folder = zip.folder(rootFolder)!;
   for (const [path, content] of Object.entries(files)) folder.file(path, content);
   return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+}
+
+/** Next.js: the 3D runtime is bundled with three.js and started by a client component in the layout. */
+export function nextScene3dFiles(): FileMap {
+  return {
+    "app/sf-scene3d.js": SCENE3D_JS,
+    "app/sf-scene3d.d.ts": "export {};\n",
+    "app/Scenes3D.tsx": `"use client";
+import { useEffect } from "react";
+
+/** Starts the three.js scenes ([data-sf-3d] elements) in the browser only. */
+export default function Scenes3D() {
+  useEffect(() => {
+    void import("./sf-scene3d.js");
+  }, []);
+  return null;
+}
+`,
+  };
 }

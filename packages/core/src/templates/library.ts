@@ -101,6 +101,30 @@ const heroSplit = (): Spec => section("Hero", { backgroundColor: "zinc-50" }, [
   ], { ...grid("2", "48px"), alignItems: "center" }),
 ], { t: py("64px") });
 
+/** A three.js scene (model/scene3d.ts): the element gets a WebGL canvas at runtime. */
+const scene3d = (shape: string, color: string, s: Spec["s"] = {}): Spec => ({
+  type: "container", name: "Scène 3D",
+  props: { sceneShape: shape, sceneColor: color, sceneSpin: "1", role: "img", ariaLabel: "Objet 3D animé" },
+  s: { height: "420px", borderRadius: "2xl", backgroundColor: "zinc-100", ...s },
+  m: { height: "300px" },
+});
+
+const scene3dBlock = (): Spec => section("Scène 3D", {}, [
+  inner([scene3d("torus", "#2563eb")]),
+]);
+
+const hero3d = (): Spec => section("Hero 3D", { backgroundColor: "zinc-950", color: "white" }, [
+  inner([
+    { type: "container", s: flexCol("24px"), children: [
+      { type: "text", tag: "span", text: "Nouveau · En 3D", s: { display: "inline-block", width: "fit", borderRadius: "full", backgroundColor: "white/10", ...px("12px", "4px"), fontSize: "xs", fontWeight: "medium" } },
+      heading("Donnez du relief à votre site", 1, { fontSize: "5xl", fontWeight: "bold", letterSpacing: "tight", lineHeight: "tight" }, { fontSize: "4xl" }),
+      paragraph("Une scène three.js animée, que vos visiteurs peuvent faire tourner du bout du doigt.", { fontSize: "lg", color: "zinc-400" }),
+      { type: "container", s: flexRow("12px"), children: [primaryButton("Commencer"), secondaryButton("En savoir plus")] },
+    ] },
+    scene3d("knot", "#7c3aed", { backgroundColor: "white/5" }),
+  ], { ...grid("2", "48px"), alignItems: "center" }),
+], { t: py("64px") });
+
 // grid collapses on tablet: inner is the first child
 function withResponsiveInner(spec: Spec, t: Spec["t"], m: Spec["m"]): Spec {
   const [first, ...rest] = spec.children ?? [];
@@ -358,6 +382,9 @@ const blocks: TemplateEntry[] = [
   { id: "hero-centered", label: "Hero", variant: "Centré", category: "hero", description: "Titre centré et deux boutons", create: () => build(heroCentered()) },
   { id: "hero-split", label: "Hero", variant: "Deux colonnes", category: "hero", description: "Texte à gauche, image à droite",
     create: () => build(withResponsiveInner(heroSplit(), { gridTemplateColumns: "1" }, undefined)) },
+  { id: "hero-3d", label: "Hero", variant: "3D", category: "hero", description: "Titre et objet 3D animé (three.js)",
+    create: () => build(withResponsiveInner(hero3d(), { gridTemplateColumns: "1" }, undefined)) },
+  { id: "scene-3d", label: "Scène 3D", category: "content", description: "Objet 3D animé et orientable (three.js)", create: () => build(scene3dBlock()) },
   { id: "features", label: "Grille d'atouts", category: "content", description: "Trois cartes de fonctionnalités", create: () => build(features()) },
   { id: "pricing", label: "Tarifs", category: "commerce", description: "Trois offres, une mise en avant", create: () => build(pricing()) },
   { id: "testimonials", label: "Témoignages", category: "content", description: "Trois citations", create: () => build(testimonials()) },

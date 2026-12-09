@@ -32,6 +32,8 @@ export const FORMATS: FormatSpec[] = [
   { ext: ["mp4"], mime: ["video/mp4"], kind: "video", maxBytes: 100 * MB, check: (b) => ascii(b, 4, 4) === "ftyp" },
   { ext: ["webm"], mime: ["video/webm"], kind: "video", maxBytes: 100 * MB, check: (b) => startsWith(b, [0x1a, 0x45, 0xdf, 0xa3]) },
   { ext: ["pdf"], mime: ["application/pdf"], kind: "file", maxBytes: 20 * MB, check: (b) => ascii(b, 0, 5) === "%PDF-" },
+  // 3D models for the « Scène 3D » block (binary glTF).
+  { ext: ["glb"], mime: ["model/gltf-binary", "application/octet-stream"], kind: "file", maxBytes: 30 * MB, check: (b) => ascii(b, 0, 4) === "glTF" },
 ];
 
 export function isSafeSvg(text: string): boolean {

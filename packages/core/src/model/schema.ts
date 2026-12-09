@@ -232,6 +232,8 @@ export const zProject = z.object({
     lang: z.string().regex(/^[a-z]{2}(-[A-Z]{2})?$/),
     /** Shares this project's components with the other projects (« bibliothèque »). */
     library: z.boolean().optional(),
+    /** Offered as a starting point when creating a project (« Mes modèles »). */
+    template: z.boolean().optional(),
   }),
 });
 export type Project = z.infer<typeof zProject>;

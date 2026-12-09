@@ -3,9 +3,10 @@
  * Renders a document node as a real HTML element with the inline styles the
  * equivalent Tailwind classes produce at the current viewport width.
  */
-import { TEXT_OR_CHILDREN_TYPES, TEXT_TYPES, elementTag, resolveStyle, sanitizeUrl, styleToCss, type SFNode } from "@studioflow/core";
+import { TEXT_OR_CHILDREN_TYPES, TEXT_TYPES, elementTag, isSceneShape, resolveStyle, sanitizeUrl, styleToCss, type SFNode } from "@studioflow/core";
 import { createElement, memo, useEffect, useRef, type CSSProperties } from "react";
 import { SITE_ICONS } from "../site-icons";
+import { SceneCanvas } from "./SceneCanvas";
 import { assetUrl, currentPage, themeOf, useEditor } from "../store";
 
 export const NodeView = memo(function NodeView({ id }: { id: string }) {
@@ -29,6 +30,8 @@ export const NodeView = memo(function NodeView({ id }: { id: string }) {
     style.outline = "1.5px dashed rgb(245 158 11 / 0.8)";
     style.outlineOffset = -1;
   }
+  const scene = isSceneShape(node.props.sceneShape);
+  if (scene && !css.position) style.position = "relative";
   const common = { "data-sf-id": id, "data-sf-type": node.type, style } as Record<string, unknown>;
   const tag = elementTag(node);
 
@@ -64,7 +67,7 @@ export const NodeView = memo(function NodeView({ id }: { id: string }) {
   return createElement(
     tag,
     { ...common, ...(node.type === "link" ? { href: sanitizeUrl(node.props.href) } : {}) },
-    node.children.map((c) => <NodeView key={c} id={c} />),
+    scene ? [<SceneCanvas key="sf-scene" node={node} />, ...node.children.map((c) => <NodeView key={c} id={c} />)] : node.children.map((c) => <NodeView key={c} id={c} />),
   );
 });
 

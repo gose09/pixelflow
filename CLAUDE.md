@@ -8,6 +8,7 @@ Guide pour les agents qui travaillent sur ce dépôt.
 - `pnpm typecheck` — tsc dans chaque paquet
 - `pnpm test:e2e` — Playwright (build + start sur le port 3100). Passer `--trace off` en CI.
 - `pnpm mcp` — serveur MCP en stdio
+- `pnpm build && node scripts/screenshots.mjs` — régénère les captures du README (`docs/screenshots/`)
 
 ## Architecture en une minute
 - `packages/core` est la source de vérité, **sans dépendance React** : schémas Zod du document,
@@ -27,6 +28,7 @@ Guide pour les agents qui travaillent sur ce dépôt.
 - Comptes : `lib/server/auth.ts` ; contrôles d'accès dans `lib/server/guard.ts`, appelé par `proxy.ts`.
   Une route qui reçoit plus de 10 Mo doit être exclue du matcher de `proxy.ts` **et** appeler `guard(req)`
   (Next.js tronque sinon le corps). Rôle admin : `requireAdmin(req)`.
+- Scènes 3D : `core/model/scene3d.ts` (attributs `data-sf-3d*` + module three.js livré avec chaque export). Modèles de site : `core/templates/sites.ts`.
 - Bibliothèques : `core/model/libraries.ts`. Après avoir remplacé un maître de l'extérieur, appeler
   `refreshInstances` avant la réconciliation.
 - `apps/desktop` (Electron) est hors du workspace pnpm : `npm install` dans ce dossier.

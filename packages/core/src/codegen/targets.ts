@@ -5,6 +5,7 @@
  */
 import { keyframesRule, animationKeyframes, projectAnimationCss } from "../model/animations";
 import { INTERACTIONS_JS, pageHasInteractions } from "../model/interactions";
+import { SCENE3D_JS, pageHasScenes, threeImportMap } from "../model/scene3d";
 import type { Page, Project, SFNode } from "../model/schema";
 import { nodeClasses } from "../tailwind/node-classes";
 import { createClassNamer, cssThemeContext, fontFacesCss, hasCss, nodeCssRules, siteCss } from "./css";
@@ -183,6 +184,9 @@ export function htmlPage(project: P, page: Page, styling: "tailwind" | "css", pa
     ...headTags(project, page, "    ", resolve),
     `    <link rel="stylesheet" href="${up}styles/site.css" />`,
     ...(!page.codeOverride && pageHasInteractions(page) ? [`    <script src="${up}scripts/interactions.js" defer></script>`] : []),
+    ...(!page.codeOverride && pageHasScenes(page)
+      ? [`    <script type="importmap">${threeImportMap()}</script>`, `    <script type="module" src="${up}scripts/scene3d.js"></script>`]
+      : []),
     ...(styling === "tailwind"
       ? [
           `    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>`,
@@ -405,9 +409,22 @@ export function interactionsFile(page: Page, target: CodeTarget): CodeFile[] {
   return [{ path, language: "js", code: INTERACTIONS_JS }];
 }
 
+/** Where the 3D runtime lives in each output language. */
+export const SCENE3D_PATHS: Record<CodeTarget, string> = {
+  "react-tailwind": "app/sf-scene3d.js", "react-css": "app/sf-scene3d.js", "html-tailwind": "scripts/scene3d.js",
+  "html-css": "scripts/scene3d.js", vue: "src/scene3d.js", svelte: "src/lib/scene3d.js", astro: "src/scripts/scene3d.js",
+  solid: "src/scene3d.js", angular: "public/sf-scene3d.js",
+};
+
+/** Extra file shown in the code view when the page contains a 3D scene. */
+export function scene3dFile(page: Page, target: CodeTarget): CodeFile[] {
+  if (page.codeOverride || !pageHasScenes(page)) return [];
+  return [{ path: SCENE3D_PATHS[target], language: "js", code: SCENE3D_JS }];
+}
+
 /** Files shown in the code view for one page in the chosen language. */
 export function generatePageFiles(project: P, page: Page, target: CodeTarget): CodeFile[] {
-  return [...pageFiles(project, page, target), ...interactionsFile(page, target)];
+  return [...pageFiles(project, page, target), ...interactionsFile(page, target), ...scene3dFile(page, target)];
 }
 
 function pageFiles(project: P, page: Page, target: CodeTarget): CodeFile[] {

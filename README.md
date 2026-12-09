@@ -11,6 +11,29 @@ le serveur MCP.
 
 ![statut](https://img.shields.io/badge/statut-V1%20locale-7b6cff)
 
+![L'éditeur : une scène 3D (three.js) sélectionnée et ses réglages](docs/screenshots/scene-3d.png)
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/accueil.png" alt="Accueil : modèles de site et projets" /><br /><sub>Accueil : modèles de site complets</sub></td>
+    <td><img src="docs/screenshots/modele-restaurant.png" alt="Projet créé depuis le modèle Restaurant" /><br /><sub>Un site créé depuis le modèle « Restaurant »</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/proprietes.png" alt="Panneau des propriétés" /><br /><sub>Propriétés : contenu, taille, mise en page, typographie</sub></td>
+    <td><img src="docs/screenshots/interactions.png" alt="Interactions au clic" /><br /><sub>Interactions au clic (accordéon)</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/code-react.png" alt="Code React + Tailwind synchronisé" /><br /><sub>Code React + Tailwind synchronisé avec le design</sub></td>
+    <td><img src="docs/screenshots/code-vue.png" alt="La même page en Vue" /><br /><sub>La même page en Vue (9 langages)</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/export.png" alt="Export en 9 langages" /><br /><sub>Export d'un projet prêt à lancer</sub></td>
+    <td><img src="docs/screenshots/utilisateurs.png" alt="Utilisateurs et invitations" /><br /><sub>Comptes, rôles et liens d'invitation</sub></td>
+  </tr>
+</table>
+
+Les captures se régénèrent avec `pnpm build` puis `node scripts/screenshots.mjs`.
+
 ## Démarrage rapide
 
 Prérequis : Node.js ≥ 20 et pnpm 10 (`corepack enable`).
@@ -49,7 +72,7 @@ docker compose up -d --build
 | Code | Code React + Tailwind généré en direct (CodeMirror), édition du code ⇒ mise à jour du design, erreurs de syntaxe localisées, code hors périmètre préservé (avec avertissement) |
 | Responsive | Desktop / Tablette / Mobile + breakpoints personnalisés, surcharges par breakpoint (`max-lg:`, `max-md:`, `max-[Npx]:`), indicateur de valeur héritée |
 | Pages | Créer, renommer, dupliquer, supprimer, page d'accueil, routes, SEO + Open Graph |
-| Composants | 14 éléments de base + 14 blocs (navbar, hero ×2, features, pricing, témoignages, FAQ, contact, newsletter, galerie, blog, produits, CTA, footer), **composants liés** (une modification de style ou de structure s'applique à toutes les copies, les textes restent propres à chaque copie) avec **variantes** et détachement |
+| Composants | 14 éléments de base + 18 blocs (navbar, hero ×3 dont 3D, scène 3D, accordéon, onglets, features, pricing, témoignages, FAQ, contact, newsletter, galerie, blog, produits, CTA, footer), **composants liés** (une modification de style ou de structure s'applique à toutes les copies, les textes restent propres à chaque copie) avec **variantes** et détachement |
 | Assets | Upload WebP/PNG/JPG/GIF/AVIF/SVG, polices, vidéos ; dossiers ; validation (extension, MIME, signature binaire, SVG sans script) ; références conservées à l'export |
 | Animations (façon Webflow) | Onglet **Animations** : bibliothèque de 20 effets (entrées, sorties, attention, boucles) prévisualisables au survol ; **éditeur de timeline à keyframes** (opacité, déplacement X/Y, échelle, rotation, flou) avec aperçu en direct, ajout d'étapes par double-clic et glisser-déposer ; déclencheurs **au chargement, à l'apparition au scroll, pendant le scroll (suivi), au survol** ; durée, délai, 9 courbes (dont rebond et expo), répétitions/boucle infinie, sens (aller-retour…) ; **cascade** sur les enfants ; lecture sur le canvas ; 100 % CSS natif dans l'export ; `prefers-reduced-motion` respecté |
 | Aperçu | iframe *sandbox* (origine opaque) avec compilation Tailwind locale, navigation entre pages |
@@ -58,12 +81,14 @@ docker compose up -d --build
 | Composants Vue / Svelte / Astro / Solid | Les composants liés deviennent `Carte.vue` / `Carte.svelte` / `Carte.astro` / `Carte.jsx` avec props de contenu et `variant` ; les sections nommées (Navbar, Hero…) deviennent des composants importés par les pages |
 | Langages dans la vue code | Sélecteur de langage : la page s'affiche en Vue, Svelte, Astro, SolidJS, Angular, HTML ou CSS (lecture seule, onglets par fichier) ; React + Tailwind reste le format éditable synchronisé avec le design |
 | Assistant Claude | Panneau de chat (clé d'API stockée côté serveur) : Claude crée et modifie les pages via des outils validés par Zod, **regarde le rendu** (captures du canvas) pour corriger son travail et **reproduit un site à partir d'une image** jointe ; chaque changement est annulable |
+| Modèles de site | Sur l'accueil, **5 sites complets** (Startup / SaaS, Restaurant, Portfolio, Boutique, Événement) : plusieurs pages, textes adaptés, couleurs et police, navigation reliée aux pages ; **Enregistrer comme modèle** sur n'importe quel projet pour repartir de lui (« Mes modèles ») |
+| Scènes 3D (three.js) | Blocs **Scène 3D** et **Hero 3D** : cube, sphère, anneau, nœud, cristal ou **modèle .glb importé**, couleur, vitesse de rotation, orientable à la souris / au doigt ; rendu en direct sur le canvas, dans l'aperçu et dans les 9 exports (attributs `data-sf-3d` + un petit module three.js, `prefers-reduced-motion` respecté) |
 | Pages | Création en un clic à partir de modèles (accueil, à propos, tarifs, blog, boutique, contact), onglets de pages sur le canvas |
 | Comptes et équipe | Connexion par identifiant + mot de passe (scrypt), rôles administrateur / éditeur, gestion des utilisateurs, code d'installation pour le premier compte ; en local sans compte, protection facultative |
 | Présence en direct | Avatars des personnes sur le projet, **curseurs et sélections des autres en temps réel** sur la même page, clic sur un avatar pour rejoindre sa page, rechargement instantané des modifications enregistrées par les autres |
 | Critique design | Claude regarde chaque page en desktop et mobile (lecture seule) et liste les problèmes par priorité, avec un bouton **Corriger** par point ou **Corriger les points importants** |
 | Bibliothèques | Un projet marqué « bibliothèque » partage ses composants liés (et variantes) avec tous les autres projets ; images, couleurs et animations suivent ; bouton **Mettre à jour** quand la bibliothèque change |
-| Interactions au clic | Onglet **Interactions → Au clic** : afficher, masquer, basculer ou ouvrir un onglet sur n'importe quel élément ; « masqué au chargement » ; blocs prêts **Accordéon** et **Onglets** ; fonctionne dans l'aperçu et dans les 7 langages exportés (attributs `data-sf-*` + un script de 1 Ko, le code React reste synchronisé) |
+| Interactions au clic | Onglet **Interactions → Au clic** : afficher, masquer, basculer ou ouvrir un onglet sur n'importe quel élément ; « masqué au chargement » ; blocs prêts **Accordéon** et **Onglets** ; fonctionne dans l'aperçu et dans les 9 langages exportés (attributs `data-sf-*` + un script de 1 Ko, le code React reste synchronisé) |
 | Utilisateurs | Page **Utilisateurs** (lien sur l'accueil) : **liens d'invitation** à usage unique (la personne choisit son identifiant et son mot de passe ; seul un hachage du lien est stocké, expiration 1 à 30 jours, révocables), créer des comptes, changer les rôles, réinitialiser les mots de passe ; en mode local, création du compte administrateur en un clic |
 | Export React | Les composants liés deviennent de vrais composants (`components/Carte.tsx`) avec props de contenu typées et prop `variant` ; chaque copie est écrite `<Carte titre="…" variant="sombre" />` |
 | Homelab | Image Docker + `docker-compose.yml`, volume de données, healthcheck, script de mise à jour `scripts/update.sh` |

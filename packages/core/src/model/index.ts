@@ -9,3 +9,4 @@ export * from "./animations";
 export * from "./components";
 export * from "./libraries";
 export * from "./interactions";
+export * from "./scene3d";

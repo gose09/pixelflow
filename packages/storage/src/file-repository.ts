@@ -68,7 +68,7 @@ export class FileProjectRepository implements ProjectRepository {
     const out: ProjectSummary[] = [];
     for (const id of ids.filter((i) => ID_RE.test(i))) {
       const raw = (await readJson(path.join(this.dir(id), "project.json"))) as Project | null;
-      if (raw?.id === id) out.push({ id, name: raw.name, createdAt: raw.createdAt, updatedAt: raw.updatedAt, pageCount: raw.pages?.length ?? 0, ...(raw.settings?.library ? { library: true } : {}) });
+      if (raw?.id === id) out.push({ id, name: raw.name, createdAt: raw.createdAt, updatedAt: raw.updatedAt, pageCount: raw.pages?.length ?? 0, ...(raw.settings?.library ? { library: true } : {}), ...(raw.settings?.template ? { template: true } : {}) });
     }
     return out.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }

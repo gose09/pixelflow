@@ -76,3 +76,15 @@ describe("page operations", () => {
     expect(() => loadProject({ ...project, schemaVersion: 99 })).toThrow(/plus récente/);
   });
 });
+
+describe("HTML ids", () => {
+  it("a block inserted twice gets unique ids and its click target follows", () => {
+    const page = createProject("x").pages[0]!;
+    insertFragment(page, page.rootId, 0, getTemplate("navbar")!.create());
+    insertFragment(page, page.rootId, 1, getTemplate("navbar")!.create());
+    const ids = Object.values(page.nodes).map((n) => n.props.elementId).filter(Boolean);
+    expect(ids.sort()).toEqual(["menu-mobile", "menu-mobile-2"]);
+    const targets = Object.values(page.nodes).map((n) => n.props.clickTarget).filter(Boolean);
+    expect(targets.sort()).toEqual(["menu-mobile", "menu-mobile-2"]);
+  });
+});

@@ -1,11 +1,19 @@
 import { createProject, createProjectFromTemplate, deepClone, getSiteTemplate, importProjectJson } from "@studioflow/core";
 import { NotFoundError } from "@studioflow/storage";
 import { z } from "zod";
-import { handle, json, readJsonBody } from "@/lib/server/http";
+import { sharedProjects } from "@/lib/server/access";
+import { handle, json, readJsonBody, requireUser } from "@/lib/server/http";
 import { repo } from "@/lib/server/repo";
 
-export async function GET() {
-  return handle(async () => json(await repo().list()));
+export async function GET(req: Request) {
+  return handle(async () => {
+    const me = await requireUser(req);
+    const all = await repo().list();
+    if (me?.role !== "client") return json(all);
+    // Client accounts: only the projects shared with them, with their role.
+    const shared = await sharedProjects(me.id);
+    return json(all.filter((p) => shared[p.id]).map((p) => ({ ...p, access: shared[p.id], template: undefined })));
+  });
 }
 
 const zCreate = z.union([

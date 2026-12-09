@@ -1,4 +1,5 @@
 "use client";
+import { ROLE_LABELS } from "@/lib/roles";
 import { KeyRound, Loader2, Trash2, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -60,9 +61,10 @@ export function UsersManager({ me }: { me: Me }) {
             <Select className="h-9 text-sm" aria-label="Rôle" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} data-testid="user-role">
               <option value="editor">Éditeur : modifie les projets</option>
               <option value="admin">Administrateur : gère aussi les comptes</option>
+              <option value="client">Client : voit seulement les projets partagés avec lui</option>
             </Select>
           </div>
-          <p className="mt-2 text-2xs text-muted">Les administrateurs gèrent aussi les comptes, la clé Claude et les versions de l'application de bureau.</p>
+          <p className="mt-2 text-2xs text-muted">Les administrateurs gèrent aussi les comptes, la clé Claude et les versions de l'application de bureau. Un client ne voit que les projets que vous lui partagez (menu « Partager » d’un projet).</p>
           <Button type="submit" variant="primary" className="mt-3 h-9 px-4" disabled={busy || !form.name || !form.username || !form.password} data-testid="add-user">
             {busy ? <Loader2 className="size-4 animate-spin" /> : <UserPlus className="size-4" />} Créer le compte
           </Button>
@@ -87,6 +89,7 @@ export function UsersManager({ me }: { me: Me }) {
                     onChange={(e) => void run(() => api(`/api/users/${u.id}`, "PATCH", { role: e.target.value }))}>
                     <option value="admin">Administrateur</option>
                     <option value="editor">Éditeur</option>
+                    <option value="client">Client</option>
                   </Select>
                   <Button size="icon" title="Nouveau mot de passe" aria-label={`Nouveau mot de passe pour ${u.name}`} disabled={busy}
                     onClick={() => {
@@ -101,7 +104,7 @@ export function UsersManager({ me }: { me: Me }) {
                   </Button>
                 </>
               ) : (
-                <span className="text-2xs text-muted">{u.role === "admin" ? "Administrateur" : "Éditeur"}</span>
+                <span className="text-2xs text-muted">{ROLE_LABELS[u.role]}</span>
               )}
             </li>
           ))}

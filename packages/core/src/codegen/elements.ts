@@ -46,7 +46,7 @@ export const ATTRS: Partial<Record<SFNode["type"], AttrSpec[]>> = {
     ...BOOLEAN_VIDEO_PROPS.map((p) => ({ prop: p, attr: p, kind: "boolean" as const })),
   ],
   button: [{ prop: "buttonType", attr: "type", kind: "string" }],
-  form: [{ prop: "action", attr: "action", kind: "url" }],
+  form: [{ prop: "action", attr: "action", kind: "url" }, { prop: "method", attr: "method", kind: "string" }],
   input: [
     { prop: "inputType", attr: "type", kind: "string" }, { prop: "name", attr: "name", kind: "string" },
     { prop: "placeholder", attr: "placeholder", kind: "string" }, { prop: "required", attr: "required", kind: "boolean" },

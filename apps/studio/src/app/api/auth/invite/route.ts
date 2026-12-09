@@ -2,6 +2,7 @@ import { z } from "zod";
 import { clientKey, createSessionToken, createUser, loginBlocked, publicUser, recordLogin, sessionCookie } from "@/lib/server/auth";
 import { handle, json, readJsonBody } from "@/lib/server/http";
 import { consumeInvite, findInvite } from "@/lib/server/invites";
+import { setProjectAccess } from "@/lib/server/access";
 
 export const dynamic = "force-dynamic";
 
@@ -37,8 +38,11 @@ export async function POST(req: Request) {
     const stop = blocked(req);
     if (stop) return stop;
     const body = zBody.parse(await readJsonBody(req));
-    const user = await consumeInvite(body.token, (invite) =>
-      createUser({ name: body.name, username: body.username, password: body.password, role: invite.role }));
+    const user = await consumeInvite(body.token, async (invite) => {
+      const created = await createUser({ name: body.name, username: body.username, password: body.password, role: invite.role });
+      if (invite.project && created.role === "client") await setProjectAccess(invite.project.id, created.id, invite.project.access);
+      return created;
+    });
     recordLogin(clientKey(req), !!user);
     if (!user) return json({ error: INVALID }, { status: 404 });
     const res = json({ user: publicUser(user) }, { status: 201 });

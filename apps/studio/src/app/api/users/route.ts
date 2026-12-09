@@ -7,7 +7,9 @@ export const dynamic = "force-dynamic";
 /** Team members (names and colours are shown next to live cursors). */
 export async function GET(req: Request) {
   return handle(async () => {
-    await requireUser(req);
+    const me = await requireUser(req);
+    // Client accounts do not see the team list.
+    if (me?.role === "client") return json({ users: [publicUser(me)] });
     return json({ users: (await loadUsers()).map(publicUser) });
   });
 }

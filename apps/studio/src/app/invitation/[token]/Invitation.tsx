@@ -1,9 +1,10 @@
 "use client";
+import { ROLE_LABELS, type Role } from "@/lib/roles";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AuthShell, Field, SubmitButton, useSubmit } from "@/components/auth/AuthCard";
 
-interface Info { role: "admin" | "editor"; name: string; expiresAt: string }
+interface Info { role: Role; name: string; expiresAt: string }
 
 export function Invitation({ token }: { token: string }) {
   const [info, setInfo] = useState<Info | null>(null);
@@ -34,7 +35,7 @@ export function Invitation({ token }: { token: string }) {
   return (
     <AuthShell
       title="Tu es invité·e sur StudioFlow"
-      subtitle={`Crée ton compte ${info.role === "admin" ? "administrateur" : "éditeur"} : choisis ton identifiant et ton mot de passe. Ce lien ne sert qu'une fois (valable jusqu'au ${new Date(info.expiresAt).toLocaleDateString("fr-FR")}).`}
+      subtitle={`Crée ton compte ${ROLE_LABELS[info.role].toLowerCase()} : choisis ton identifiant et ton mot de passe. Ce lien ne sert qu'une fois (valable jusqu'au ${new Date(info.expiresAt).toLocaleDateString("fr-FR")}).`}
     >
       <form
         className="flex flex-col gap-3"

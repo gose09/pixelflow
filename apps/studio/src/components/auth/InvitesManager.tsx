@@ -1,10 +1,11 @@
 "use client";
+import { ROLE_LABELS, type Role } from "@/lib/roles";
 import { Check, Copy, Link2, Loader2, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select, TextInput } from "@/components/ui/field";
 
-interface Invite { id: string; role: "admin" | "editor"; name?: string; createdAt: string; expiresAt: string }
+interface Invite { id: string; role: Role; name?: string; createdAt: string; expiresAt: string }
 
 /** Admins: create single-use invitation links and revoke pending ones. */
 export function InvitesManager() {
@@ -54,6 +55,7 @@ export function InvitesManager() {
         <Select className="h-9 text-sm" aria-label="Rôle de la personne invitée" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
           <option value="editor">Éditeur</option>
           <option value="admin">Administrateur</option>
+          <option value="client">Client</option>
         </Select>
         <Select className="h-9 text-sm" aria-label="Validité du lien" value={form.days} onChange={(e) => setForm({ ...form, days: e.target.value })}>
           <option value="1">Valable 1 jour</option>
@@ -81,7 +83,7 @@ export function InvitesManager() {
           {invites.map((i) => (
             <li key={i.id} className="flex items-center gap-3 px-3 py-2 text-xs">
               <span className="min-w-0 flex-1 truncate">
-                {i.name || "Invitation"} · {i.role === "admin" ? "Administrateur" : "Éditeur"}
+                {i.name || "Invitation"} · {ROLE_LABELS[i.role]}
                 <span className="text-muted"> · expire le {new Date(i.expiresAt).toLocaleDateString("fr-FR")}</span>
               </span>
               <Button size="icon" title="Révoquer" aria-label={`Révoquer l'invitation ${i.name ?? ""}`}

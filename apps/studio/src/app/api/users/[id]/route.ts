@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { forgetUser } from "@/lib/server/access";
 import { ROLES, hashPassword, loadUsers, publicUser, saveUsers, validatePassword } from "@/lib/server/auth";
 import { HttpError, handle, json, readJsonBody, requireAdmin } from "@/lib/server/http";
 
@@ -46,6 +47,7 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
     if (me?.id === id) throw new HttpError(400, "Tu ne peux pas supprimer ton propre compte");
     if (user.role === "admin" && users.filter((u) => u.role === "admin").length === 1) throw new HttpError(400, "Il faut garder au moins un administrateur");
     await saveUsers(users.filter((u) => u.id !== id));
+    await forgetUser(id);
     return json({ ok: true });
   });
 }

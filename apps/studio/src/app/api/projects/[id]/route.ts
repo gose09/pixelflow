@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { forgetProject } from "@/lib/server/access";
+import { deleteProjectForms } from "@/lib/server/forms";
 import { notifySaved } from "@/lib/server/presence";
 import { handle, json, readJsonBody } from "@/lib/server/http";
 import { repo } from "@/lib/server/repo";
@@ -35,6 +37,8 @@ export async function DELETE(_req: Request, { params }: Ctx) {
   return handle(async () => {
     const { id } = await params;
     await repo().delete(id);
+    await forgetProject(id);
+    await deleteProjectForms(id);
     return new Response(null, { status: 204 });
   });
 }

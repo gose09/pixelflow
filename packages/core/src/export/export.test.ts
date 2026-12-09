@@ -19,7 +19,7 @@ describe("Next.js export", () => {
       ".gitignore", "CLAUDE.md", "README.md", "app/about/page.tsx", "app/globals.css", "app/layout.tsx", "app/page.tsx",
       "components/FAQ.tsx", "components/Features.tsx", "components/Footer.tsx", "components/Gallery.tsx", "components/Hero.tsx", "components/Navbar.tsx",
       "design/design.json", "next.config.ts", "package.json", "postcss.config.mjs", "public/assets/logo.png",
-      "public/assets/placeholder.svg", "tsconfig.json",
+      "public/assets/placeholder.svg", "public/sf-interactions.js", "tsconfig.json",
     ]);
     expect(warnings).toEqual([]);
     const page = files["app/page.tsx"] as string;

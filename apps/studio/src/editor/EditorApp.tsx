@@ -1,5 +1,6 @@
 "use client";
 import * as Tooltip from "@radix-ui/react-tooltip";
+import { useAuth } from "@/lib/auth-client";
 import { loadProject } from "@studioflow/core";
 import { FileStack, House, ImageIcon, Layers3, Loader2, MessageSquareText, Plus, Settings, SlidersHorizontal, Sparkles, Zap } from "lucide-react";
 import Link from "next/link";
@@ -116,9 +117,11 @@ const TABS: { id: LeftTab; label: string; title: string; icon: typeof Layers3 }[
 /** Dark navy icon rail: one click = one tool. */
 function Rail({ onSettings }: { onSettings: () => void }) {
   const tab = useEditor((s) => s.leftTab);
+  // Client accounts do not use the Claude assistant (its key is the team's).
+  const isClient = useAuth((s) => s.status?.user?.role === "client");
   return (
     <nav className="flex w-[60px] shrink-0 flex-col items-center gap-1 bg-navy py-2" aria-label="Outils">
-      {TABS.map((t) => (
+      {TABS.filter((t) => !(isClient && t.id === "assistant")).map((t) => (
         <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} data-testid={`tab-${t.id}`} title={t.title} aria-label={t.label}
           onClick={() => useEditor.getState().set("leftTab", t.id)}
           className={cn(

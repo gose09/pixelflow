@@ -62,3 +62,64 @@ test("create the admin, then add users from the Utilisateurs page", async ({ pag
   await expect(q.getByTestId("add-user")).toHaveCount(0);
   await ctx.close();
 });
+
+test("clients see only the projects shared with them, live", async ({ page: p, browser }) => {
+  await p.goto("/login");
+  await p.getByTestId("login-username").fill("marie");
+  await p.getByTestId("login-password").fill("motdepasse-admin");
+  await p.getByRole("button", { name: "Se connecter" }).click();
+  await p.waitForURL((u) => !u.pathname.startsWith("/login"));
+
+  const created = await p.request.post("/api/projects", { data: { name: "Site de Claire", template: "restaurant" } });
+  const project = (await created.json()) as { id: string };
+  const other = (await (await p.request.post("/api/projects", { data: { name: "Projet interne" } })).json()) as { id: string };
+  expect((await p.request.post("/api/users", { data: { name: "Claire Cliente", username: "claire", password: "motdepasse-claire", role: "client" } })).status()).toBe(201);
+
+  // Share it from the dashboard, as "watch live".
+  await p.goto("/");
+  const card = p.getByTestId("project-card").filter({ hasText: "Site de Claire" }).locator("..");
+  await card.hover();
+  await card.getByRole("button", { name: /Actions pour/ }).click();
+  await p.getByRole("menuitem", { name: "Partager…" }).click();
+  await p.getByTestId("share-claire").selectOption("viewer");
+  await expect(p.getByTestId("share-claire")).toHaveValue("viewer");
+  await p.keyboard.press("Escape");
+
+  // The client signs in: one site, read-only, live.
+  const ctx = await browser.newContext();
+  const c = await ctx.newPage();
+  await c.goto("/login");
+  await c.getByTestId("login-username").fill("claire");
+  await c.getByTestId("login-password").fill("motdepasse-claire");
+  await c.getByRole("button", { name: "Se connecter" }).click();
+  await c.waitForURL((u) => !u.pathname.startsWith("/login"));
+  await expect(c.getByTestId("project-card")).toHaveCount(1);
+  await expect(c.getByTestId("project-card")).toContainText("Site de Claire");
+  await expect(c.getByTestId("new-project-name")).toHaveCount(0);
+  await expect(c.getByTestId("users-link")).toHaveCount(0);
+
+  await c.goto(`/editor/${project.id}`);
+  await expect(c).toHaveURL(new RegExp(`/voir/${project.id}$`));
+  await expect(c.getByTestId("live-status")).toContainText("En direct");
+  const site = c.frameLocator("iframe");
+  await expect(site.getByText("Une cuisine de saison").first()).toBeVisible();
+
+  // Forbidden: other projects, team pages, writing.
+  expect((await c.request.get(`/api/projects/${other.id}`)).status()).toBe(404);
+  expect((await c.request.put(`/api/projects/${project.id}`, { data: { project: { id: project.id } } })).status()).toBe(403);
+  expect((await c.request.get("/api/invites")).status()).toBe(403);
+  await c.goto("/utilisateurs");
+  await expect(c).toHaveURL(/\/$/);
+  await c.goto(`/voir/${project.id}`);
+  await expect(c.getByTestId("live-status")).toContainText("En direct");
+
+  // The team saves a change: the client's page updates by itself.
+  const doc = await (await p.request.get(`/api/projects/${project.id}`)).json();
+  const home = doc.pages.find((pg: { isHome: boolean }) => pg.isHome);
+  const heading = Object.values(home.nodes as Record<string, { type: string; props: { text?: string } }>).find((n) => n.type === "heading")!;
+  heading.props.text = "Nouveau menu d’hiver";
+  const saved = await p.request.put(`/api/projects/${project.id}`, { data: { project: doc, expectedUpdatedAt: doc.updatedAt } });
+  expect(saved.status()).toBe(200);
+  await expect(site.getByText("Nouveau menu d’hiver")).toBeVisible({ timeout: 10_000 });
+  await ctx.close();
+});

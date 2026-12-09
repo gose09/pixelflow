@@ -4,6 +4,7 @@
  * clean, idiomatic Tailwind code.
  */
 import { insertFragment, type Fragment } from "../model/operations";
+import type { Style } from "../model/schema";
 import {
   build, fadeUp, flexCol, flexRow, grid, heading, icon, image, inner, mxAuto, pad, paragraph,
   primaryButton, px, py, secondaryButton, section, type Spec,
@@ -62,23 +63,51 @@ const basics: TemplateEntry[] = [
 
 // ----------------------------------------------------------------- blocks
 
-const navbar = (): Spec => ({
-  type: "container", tag: "header", name: "Navbar",
-  s: { position: "sticky", top: "0px", zIndex: "40", borderBottomWidth: "1px", borderColor: "zinc-200", backgroundColor: "white/80" },
-  children: [{
-    type: "container", tag: "nav", s: { ...flexRow("24px"), justifyContent: "space-between", maxWidth: "6xl", ...mxAuto, ...px("24px", "16px") },
-    children: [
-      { type: "link", props: { href: "/" }, s: flexRow("8px"), children: [
-        { type: "container", s: { width: "32px", height: "32px", borderRadius: "lg", backgroundColor: "primary" } },
-        { type: "text", tag: "span", text: "Marque", s: { fontWeight: "bold", fontSize: "lg", letterSpacing: "tight" } },
-      ] },
-      { type: "container", tag: "ul", s: flexRow("32px", { fontSize: "sm", fontWeight: "medium", color: "zinc-600" }), m: { display: "none" }, children: [
-        { type: "text", tag: "li", text: "Produit" }, { type: "text", tag: "li", text: "Tarifs" }, { type: "text", tag: "li", text: "Ressources" },
-      ] },
-      primaryButton("Commencer", { ...px("16px", "8px") }),
-    ],
-  }],
+/** Short random suffix: HTML ids stay unique when a block is inserted several times. */
+const uid = () => Math.random().toString(36).slice(2, 6);
+
+
+/** A navigation link inside its `li` (sites.ts relinks them to the project's pages). */
+const navLink = (text: string, s: Style): Spec => ({
+  type: "container", tag: "li", children: [{ type: "link", text, props: { href: "#" }, s, hover: { color: "primary" } }],
 });
+const NAV_ITEMS = ["Produit", "Tarifs", "Ressources"];
+
+/**
+ * Sticky navbar. Below 768px the links move into a panel opened by the ☰ button
+ * (click interaction `toggle`, see model/interactions.ts): the panel starts `hidden`
+ * and is only displayed on mobile.
+ */
+const navbar = (): Spec => {
+  const menuId = "menu-mobile";
+  return {
+    type: "container", tag: "header", name: "Navbar",
+    s: { position: "sticky", top: "0px", zIndex: "40", borderBottomWidth: "1px", borderColor: "zinc-200", backgroundColor: "white/90" },
+    children: [{
+      type: "container", tag: "nav", s: { ...flexRow("24px"), justifyContent: "space-between", maxWidth: "6xl", ...mxAuto, ...px("24px", "16px") },
+      children: [
+        { type: "link", name: "Logo", props: { href: "/" }, s: flexRow("8px"), children: [
+          { type: "container", s: { width: "32px", height: "32px", borderRadius: "lg", backgroundColor: "primary" } },
+          { type: "text", tag: "span", text: "Marque", s: { fontWeight: "bold", fontSize: "lg", letterSpacing: "tight" } },
+        ] },
+        { type: "container", tag: "ul", name: "Liens", s: flexRow("32px"), m: { display: "none" },
+          children: NAV_ITEMS.map((t) => navLink(t, { fontSize: "base", fontWeight: "medium", color: "zinc-800", transition: "colors" })) },
+        { type: "container", name: "Actions", s: flexRow("8px"), children: [
+          primaryButton("Commencer", { ...px("16px", "8px") }),
+          { type: "button", name: "Bouton menu", props: { clickAction: "toggle", clickTarget: menuId, ariaLabel: "Ouvrir le menu" },
+            s: { display: "none", borderRadius: "lg", ...pad("8px"), cursor: "pointer" }, hover: { backgroundColor: "zinc-100" },
+            m: { display: "flex", alignItems: "center", justifyContent: "center" },
+            children: [icon("Menu", { width: "24px", height: "24px" })] },
+        ] },
+      ],
+    }, {
+      type: "container", name: "Menu mobile", props: { elementId: menuId, hidden: "true" },
+      s: { display: "none" }, m: { display: "block", borderTopWidth: "1px", borderColor: "zinc-200", backgroundColor: "white" },
+      children: [{ type: "container", tag: "ul", name: "Liens mobile", s: flexCol("4px", { ...px("24px", "16px") }),
+        children: NAV_ITEMS.map((t) => navLink(t, { display: "block", ...py("10px"), fontSize: "lg", fontWeight: "medium", color: "zinc-900" })) }],
+    }],
+  };
+};
 
 const heroCentered = (): Spec => section("Hero", { textAlign: "center", backgroundColor: "white" }, [
   inner([
@@ -216,9 +245,6 @@ const faq = (): Spec => section("FAQ", {}, [
     faqItem("Faut-il savoir coder ?", "Non. Tout se fait visuellement, le code est disponible quand vous en avez besoin."),
   ], { maxWidth: "3xl" }),
 ]);
-
-/** Short random suffix: HTML ids stay unique when a block is inserted several times. */
-const uid = () => Math.random().toString(36).slice(2, 6);
 
 const accordionItem = (q: string, a: string): Spec => {
   const id = `reponse-${uid()}`;

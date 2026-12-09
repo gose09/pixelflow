@@ -78,6 +78,11 @@ export function update(projectId: string, clientId: string, userId: string, patc
   return true;
 }
 
+/** A form of the project received an answer: editors refresh their counter. */
+export function notifySubmission(projectId: string): void {
+  broadcast(projectId, "submission", { at: Date.now() });
+}
+
 /** A save happened: other editors reload the project right away. */
 export function notifySaved(projectId: string, updatedAt: string, byClient?: string | null): void {
   broadcast(projectId, "saved", { updatedAt }, byClient ?? undefined);

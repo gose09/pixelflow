@@ -58,6 +58,20 @@ Ne publiez pas le port 3000 directement sur Internet. Deux options simples :
   Le flux de présence (curseurs en direct) utilise des Server-Sent Events : désactivez la mise en
   tampon si votre proxy en fait (Nginx : `proxy_buffering off;` sur `/api/projects/`).
 
+## Montrer le site à vos clients, en direct
+
+1. Exposez StudioFlow avec un **reverse proxy HTTPS** (ci-dessus) : vos clients n'ont pas Tailscale.
+2. Sur l'accueil, menu **⋯ → Partager…** d'un projet (ou bouton **Partager** dans l'éditeur) :
+   - **Créer le lien** invite un nouveau client sur ce projet (il choisit son identifiant et son mot de passe) ;
+   - un compte client existant reçoit l'accès **Voit le site en direct** ou **Peut modifier**.
+3. Le client ouvre `https://studio.mondomaine.fr/voir/<projet>` : le site tel que ses visiteurs le verront,
+   mis à jour à chaque enregistrement de votre équipe. Il ne voit aucun autre projet.
+
+**Formulaires** : réglez un formulaire sur **Envoi : StudioFlow** (panneau Design → Formulaire). Le site publié
+envoie alors les réponses à `https://studio.mondomaine.fr/api/f/<projet>` : cette adresse doit être joignable
+depuis Internet (seule route d'écriture ouverte sans compte, limitée en taille et en débit). Réponses dans
+**Voir les réponses** (export CSV) et, si vous voulez, vers un webhook. Avec Nginx, autorisez aussi `/api/f/`.
+
 ## Sauvegarde
 
 ```bash

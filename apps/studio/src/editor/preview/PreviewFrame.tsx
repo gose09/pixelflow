@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { currentPage, useEditor } from "../store";
 import { buildPreviewHtml } from "./preview-html";
+import { PreviewViewport } from "./PreviewViewport";
 
 /**
  * Real rendering of the page: generated classes compiled by Tailwind v4 inside
@@ -32,23 +33,15 @@ export function PreviewFrame() {
     return () => window.removeEventListener("message", onMsg);
   }, []);
 
-  const key = useMemo(() => `${nonce}`, [nonce]);
+  const [scale, setScale] = useState(1);
   if (!project || !page) return null;
   return (
-    <div className="flex h-full flex-col overflow-auto bg-canvas p-6" data-testid="preview">
-      <div className="mx-auto mb-2 flex shrink-0 items-center justify-between text-2xs text-muted" style={{ width }}>
-        <span>Aperçu · {page.name} · Tailwind v4 (isolé)</span>
+    <div className="flex h-full flex-col bg-canvas p-6" data-testid="preview">
+      <div className="mb-2 flex shrink-0 items-center justify-between gap-3 text-2xs text-muted">
+        <span>Aperçu · {page.name} · {width} px{scale < 1 ? ` · réduit à ${Math.round(scale * 100)} %` : ""}</span>
         <button type="button" className="text-accent-2 hover:underline" onClick={() => setNonce((n) => n + 1)}>Rejouer les animations</button>
       </div>
-      <iframe
-        key={key}
-        title="Aperçu de la page"
-        sandbox="allow-scripts"
-        referrerPolicy="no-referrer"
-        srcDoc={html}
-        className="mx-auto shrink-0 rounded-sm bg-white shadow-2xl"
-        style={{ width, height: "100%", minHeight: 600, border: 0 }}
-      />
+      <PreviewViewport html={html} width={width} reloadKey={nonce} onScale={setScale} />
     </div>
   );
 }

@@ -41,7 +41,9 @@ function toReact(project: Project, page: Page, id: string, origin: string): Reac
   return createElement(elementTag(n), { ...common, ...extra }, text ? n.props.text : n.children.map((c) => toReact(project, page, c, origin)));
 }
 
-export function buildPreviewHtml(project: Project, page: Page, origin: string): string {
+/** `scrollY`: restore this scroll position (live client view, rebuilt on every save). */
+export function buildPreviewHtml(project: Project, page: Page, origin: string, opts: { scrollY?: number } = {}): string {
+  const y = Math.max(0, Math.round(opts.scrollY ?? 0));
   const body = renderToStaticMarkup(<>{toReact(project, page, page.rootId, origin)}</>);
   const theme = [
     ...Object.entries(project.tokens.colors).map(([k, v]) => `--color-${k}: ${v};`),
@@ -60,7 +62,7 @@ ${fonts}
 ${projectAnimationCss(project)}</style>
 <style>body{margin:0;-webkit-font-smoothing:antialiased}</style>
 </head><body>${body}
-<script>document.addEventListener("click",function(e){var a=e.target.closest("a");if(!a)return;var h=a.getAttribute("href")||"";if(h.indexOf("#route:")===0){e.preventDefault();parent.postMessage({type:"sf-navigate",path:h.slice(7)},"*");}else if(h.charAt(0)!=="#"){e.preventDefault();}});document.addEventListener("submit",function(e){e.preventDefault();});</script>
+<script>document.addEventListener("click",function(e){var a=e.target.closest("a");if(!a)return;var h=a.getAttribute("href")||"";if(h.indexOf("#route:")===0){e.preventDefault();parent.postMessage({type:"sf-navigate",path:h.slice(7)},"*");}else if(h.charAt(0)!=="#"){e.preventDefault();}});document.addEventListener("submit",function(e){e.preventDefault();});var st;addEventListener("scroll",function(){clearTimeout(st);st=setTimeout(function(){parent.postMessage({type:"sf-scroll",y:scrollY},"*");},120);},{passive:true});${y ? `addEventListener("load",function(){scrollTo(0,${y});setTimeout(function(){scrollTo(0,${y});},250);});` : ""}</script>
 <script>${INTERACTIONS_JS}</script>${pageHasScenes(page) ? `
 <script type="importmap">${threeImportMap(`${origin}/vendor/three/`)}</script>
 <script type="module">${SCENE3D_JS}</script>` : ""}

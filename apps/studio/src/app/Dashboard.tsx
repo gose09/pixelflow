@@ -1,6 +1,6 @@
 "use client";
 import { SITE_TEMPLATES, type SiteTemplate } from "@studioflow/core";
-import { ArrowRight, Bookmark, FileUp, LayoutTemplate, Loader2, MonitorDown, MoreHorizontal, Plus, Trash2, Users } from "lucide-react";
+import { ArrowRight, Bookmark, Eye, FileUp, LayoutTemplate, Loader2, MonitorDown, MoreHorizontal, Plus, Share2, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -10,8 +10,11 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { Logo } from "@/editor/TopBar";
 import { DesktopUpdateButton } from "@/components/desktop/UpdateButton";
 import { AccountMenu } from "@/components/auth/AccountMenu";
+import { ShareDialog } from "@/components/auth/ShareDialog";
+import { useAuth } from "@/lib/auth-client";
+import type { ProjectRole } from "@/lib/roles";
 
-interface Summary { id: string; name: string; updatedAt: string; pageCount: number; library?: boolean; template?: boolean }
+interface Summary { id: string; name: string; updatedAt: string; pageCount: number; library?: boolean; template?: boolean; access?: ProjectRole }
 
 /** Miniature of a site template, drawn with its own colours. */
 function TemplatePreview({ t }: { t: SiteTemplate["preview"] }) {
@@ -52,6 +55,10 @@ export function Dashboard() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [sharing, setSharing] = useState<Summary | null>(null);
+  const me = useAuth((s) => s.status?.user);
+  const isClient = me?.role === "client";
+  useEffect(() => { void useAuth.getState().refresh(); }, []);
 
   const load = async () => {
     const res = await fetch("/api/projects");
@@ -99,17 +106,23 @@ export function Dashboard() {
         <span className="text-sm font-semibold tracking-tight">StudioFlow</span>
         <span className="rounded bg-panel-3 px-1.5 py-0.5 text-2xs text-muted">v0.2</span>
         <div className="ml-auto flex items-center gap-2">
-          <DesktopUpdateButton />
+          {!isClient && <><DesktopUpdateButton />
           <Link href="/telechargements" className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs text-fg-2 hover:bg-panel-3 hover:text-fg" data-testid="downloads-link">
             <MonitorDown className="size-3.5" /> Application de bureau
           </Link>
           <Link href="/utilisateurs" className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs text-fg-2 hover:bg-panel-3 hover:text-fg" data-testid="users-link">
             <Users className="size-3.5" /> Utilisateurs
-          </Link>
+          </Link></>}
           <AccountMenu />
         </div>
       </header>
       <div className="mx-auto max-w-5xl px-6 py-12">
+        {isClient ? (
+          <>
+            <h1 className="text-2xl font-semibold tracking-tight">Bonjour {me?.name}</h1>
+            <p className="mt-1 text-sm text-muted">Les sites partagés avec vous, en direct : chaque modification de l’équipe apparaît aussitôt.</p>
+          </>
+        ) : <>
         <h1 className="text-2xl font-semibold tracking-tight">Projets</h1>
         <p className="mt-1 text-sm text-muted">Concevez visuellement, obtenez du vrai code React + Tailwind, exportez un projet Next.js.</p>
 
@@ -150,24 +163,31 @@ export function Dashboard() {
           </div>
         </section>
 
-        <h2 className="mt-10 text-sm font-semibold">Mes projets</h2>
+        </>}
+
+        <h2 className="mt-10 text-sm font-semibold">{isClient ? "Vos sites" : "Mes projets"}</h2>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {projects === null && <Loader2 className="size-5 animate-spin text-muted" />}
           {projects?.length === 0 && (
-            <p className="col-span-full rounded-xl border border-dashed border-line p-10 text-center text-sm text-muted">Aucun projet pour l'instant. Créez le premier ci-dessus.</p>
+            <p className="col-span-full rounded-xl border border-dashed border-line p-10 text-center text-sm text-muted">{isClient ? "Aucun site n’est encore partagé avec vous." : "Aucun projet pour l'instant. Créez le premier ci-dessus."}</p>
           )}
           {projects?.map((p) => (
             <div key={p.id} className="group relative rounded-xl border border-line bg-panel transition-colors hover:border-line-strong">
-              <Link href={`/editor/${p.id}`} className="block p-4" data-testid="project-card">
+              <Link href={p.access === "viewer" ? `/voir/${p.id}` : `/editor/${p.id}`} className="block p-4" data-testid="project-card">
                 <div className="mb-4 flex aspect-[16/9] items-end rounded-lg bg-[radial-gradient(120%_120%_at_0%_0%,#dbe6ff_0%,#f6f7f9_65%)] p-3">
                   <span className="text-lg font-semibold tracking-tight text-fg/90">{p.name}</span>
                 </div>
                 <p className="truncate text-sm font-medium">{p.name}</p>
-                <p className="mt-0.5 text-2xs text-muted">{p.library && <span className="mr-1 rounded bg-component/10 px-1 py-px font-medium text-component">Bibliothèque</span>}{p.template && <span className="mr-1 rounded bg-accent/10 px-1 py-px font-medium text-accent">Modèle</span>}{p.pageCount} page{p.pageCount > 1 ? "s" : ""} · modifié {relative(p.updatedAt)}</p>
+                <p className="mt-0.5 text-2xs text-muted">{p.library && <span className="mr-1 rounded bg-component/10 px-1 py-px font-medium text-component">Bibliothèque</span>}{p.template && <span className="mr-1 rounded bg-accent/10 px-1 py-px font-medium text-accent">Modèle</span>}{p.access && <span className="mr-1 rounded bg-panel-3 px-1 py-px font-medium text-fg-2">{p.access === "viewer" ? "Lecture" : "Édition"}</span>}{p.pageCount} page{p.pageCount > 1 ? "s" : ""} · modifié {relative(p.updatedAt)}</p>
                 <ArrowRight className="absolute bottom-4 right-4 size-4 text-muted opacity-0 transition-opacity group-hover:opacity-100" />
               </Link>
-              <div className="absolute right-3 top-3">
+              {isClient && p.access === "editor" && (
+                <Link href={`/voir/${p.id}`} className="absolute right-3 top-3 flex items-center gap-1 rounded-md bg-white/80 px-1.5 py-1 text-2xs font-medium text-fg-2 shadow-sm hover:text-fg">
+                  <Eye className="size-3" /> En direct
+                </Link>
+              )}
+              {!isClient && <div className="absolute right-3 top-3">
                 <Menu>
                   <MenuTrigger asChild>
                     <button type="button" aria-label={`Actions pour ${p.name}`} className="rounded-md bg-white/80 p-1 text-fg-2 shadow-sm opacity-0 hover:text-fg group-hover:opacity-100 data-[state=open]:opacity-100">
@@ -175,6 +195,8 @@ export function Dashboard() {
                     </button>
                   </MenuTrigger>
                   <MenuContent align="end">
+                    <MenuItem onSelect={() => setSharing(p)} data-testid="share-project"><Share2 className="size-3" /> Partager…</MenuItem>
+                    <MenuItem onSelect={() => window.open(`/voir/${p.id}`, "_blank")}><Eye className="size-3" /> Vue client en direct</MenuItem>
                     <MenuItem onSelect={() => void toggleTemplate(p)} data-testid="toggle-template">
                       <Bookmark className="size-3" /> {p.template ? "Retirer des modèles" : "Enregistrer comme modèle"}
                     </MenuItem>
@@ -186,11 +208,12 @@ export function Dashboard() {
                     }}><Trash2 className="size-3" /> Supprimer</MenuItem>
                   </MenuContent>
                 </Menu>
-              </div>
+              </div>}
             </div>
           ))}
         </div>
       </div>
+      {sharing && <ShareDialog project={sharing} open onOpenChange={(o) => { if (!o) setSharing(null); }} />}
     </main>
   );
 }

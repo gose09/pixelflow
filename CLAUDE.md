@@ -26,6 +26,9 @@ Guide pour les agents qui travaillent sur ce dépôt.
 - Assistant Claude : `app/api/ai/*` (clé lue côté serveur, jamais renvoyée au navigateur). Le mode
   `critique` n'exécute que les outils de lecture.
 - Comptes : `lib/server/auth.ts` ; contrôles d'accès dans `lib/server/guard.ts`, appelé par `proxy.ts`.
+  Comptes « client » : accès par projet dans `lib/server/access.ts` (`clientRule`, liste blanche) — toute
+  nouvelle route doit y être autorisée explicitement pour être visible d'un client.
+  Formulaires publiés : `POST /api/f/<id>` (`lib/server/forms.ts`), seule route d'écriture ouverte aux autres origines.
   Une route qui reçoit plus de 10 Mo doit être exclue du matcher de `proxy.ts` **et** appeler `guard(req)`
   (Next.js tronque sinon le corps). Rôle admin : `requireAdmin(req)`.
 - Scènes 3D : `core/model/scene3d.ts` (attributs `data-sf-3d*` + module three.js livré avec chaque export). Modèles de site : `core/templates/sites.ts`.

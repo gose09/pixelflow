@@ -21,8 +21,8 @@ const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number, op
 export const SESSION_COOKIE = "sf_session";
 export const SESSION_DAYS = 30;
 export const USERNAME_RE = /^[a-z0-9][a-z0-9._-]{1,31}$/;
-export const ROLES = ["admin", "editor"] as const;
-export type Role = (typeof ROLES)[number];
+export { ROLES, type Role } from "../roles";
+import type { Role } from "../roles";
 
 export interface StoredUser {
   id: string;

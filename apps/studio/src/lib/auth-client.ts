@@ -1,7 +1,8 @@
 "use client";
 import { create } from "zustand";
+import type { Role } from "./roles";
 
-export interface Me { id: string; username: string; name: string; role: "admin" | "editor"; color: string }
+export interface Me { id: string; username: string; name: string; role: Role; color: string }
 export interface AuthStatus { enabled: boolean; needsSetup: boolean; setupCodeRequired: boolean; user: Me | null }
 
 interface AuthState {

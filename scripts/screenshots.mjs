@@ -109,6 +109,30 @@ async function main() {
   await p.getByTestId("create-invite").click();
   await p.getByTestId("invite-link").waitFor();
   await shot("utilisateurs");
+
+  // A client account: the team shares "Le Bistrot", the client watches it live.
+  await p.request.post(base + "/api/users", { data: { name: "Claire Cliente", username: "claire", password: "motdepasse-claire", role: "client" } });
+  await p.goto(base + "/");
+  const card = p.getByTestId("project-card").filter({ hasText: "Le Bistrot" }).locator("..");
+  await card.hover();
+  await card.getByRole("button", { name: /Actions pour/ }).click();
+  await p.getByRole("menuitem", { name: "Partager…" }).click();
+  await p.getByTestId("share-claire").selectOption("viewer");
+  await shot("partager");
+  await p.keyboard.press("Escape");
+  const client = await browser.newContext({ viewport: { width: 1600, height: 950 } });
+  const c = await client.newPage();
+  await c.goto(base + "/login");
+  await c.getByTestId("login-username").fill("claire");
+  await c.getByTestId("login-password").fill("motdepasse-claire");
+  await c.getByRole("button", { name: "Se connecter" }).click();
+  await c.waitForURL((u) => !u.pathname.startsWith("/login"));
+  await c.getByTestId("project-card").click();
+  await c.getByTestId("live-status").filter({ hasText: "En direct" }).waitFor();
+  await c.waitForTimeout(2000);
+  await c.screenshot({ path: path.join(out, "vue-client.png") });
+  console.log("docs/screenshots/vue-client.png");
+  await client.close();
   await browser.close();
 }
 

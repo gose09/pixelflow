@@ -306,3 +306,25 @@ Les `.glb` sont acceptés dans les médias (signature `glTF`, 30 Mo max).
 `createProjectFromTemplate`. `POST /api/projects` accepte `{ name, template }` ou `{ name, from }` (copie d'un projet
 marqué `settings.template`). Une section pleine largeur (`section`, `header`, `footer`) insérée depuis la bibliothèque
 se place toujours au niveau de la page, après la section sélectionnée (`pageLevel` dans `editor/actions.ts`).
+
+## Clients et accès par projet
+
+- Rôles globaux (`lib/roles.ts`) : `admin`, `editor` (tous les projets) et `client`.
+- Un client n'atteint que les projets partagés avec lui : `<data>/settings/access.json`
+  (`lib/server/access.ts`), rôle `viewer` (vue en direct, réponses) ou `editor` (contenu, médias, versions, export).
+- Contrôle central : `guard.ts` appelle `clientRule()` pour **chaque** requête d'un compte client ;
+  tout ce qui n'est pas listé est refusé (autres projets : 404, pages et API d'équipe : 403 ou retour à l'accueil).
+  `GET /api/projects` filtre la liste, `GET /api/users` ne renvoie que le client lui-même.
+- Vue en direct `/voir/<id>` (`app/voir/[projectId]/LiveView.tsx`) : même rendu que l'aperçu (`buildPreviewHtml`),
+  reconstruit à chaque événement `saved` du flux de présence ; la position de défilement est conservée.
+
+## Formulaires
+
+- `POST /api/f/<projectId>?form=<nom>` (`app/api/f/[id]/route.ts`) : public, toutes origines (exclu du contrôle
+  same-origin dans `guard.ts`), 64 Ko max, 50 champs, 20 envois / 10 min par expéditeur, champ piège `_gotcha`.
+  Réponse HTML (« Retour au site ») ou JSON si `Accept: application/json`.
+- Stockage `<data>/submissions/<id>.jsonl` + webhook dans `<id>.json` (`lib/server/forms.ts`) ; l'événement
+  de présence `submission` prévient les éditeurs. Gestion : `/api/projects/<id>/submissions` (GET, `?format=csv`, DELETE, PUT webhook).
+- Côté modèle, rien de spécial : la propriété `action` (+ `method`) du formulaire pointe vers ce point d'envoi.
+- `insertFragment` rend uniques les `id` HTML d'un bloc inséré plusieurs fois et met à jour ses cibles
+  (`clickTarget`, `htmlFor`), ce qui permet des id lisibles comme `menu-mobile` dans les blocs.

@@ -1,4 +1,5 @@
 "use client";
+import { ROLE_LABELS } from "@/lib/roles";
 import { KeyRound, LogOut, MonitorDown, RefreshCw, Server, ShieldCheck, UserPlus, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -55,12 +56,12 @@ export function AccountMenu({ dark }: { dark?: boolean }) {
             <>
               <div className="px-2 py-1.5">
                 <p className="text-xs font-semibold">{me.name}</p>
-                <p className="text-2xs text-muted">@{me.username} · {me.role === "admin" ? "Administrateur" : "Éditeur"}</p>
+                <p className="text-2xs text-muted">@{me.username} · {ROLE_LABELS[me.role]}</p>
               </div>
               <MenuSeparator />
-              <MenuItem onSelect={() => window.location.assign("/utilisateurs")}><Users className="size-3" /> {me.role === "admin" ? "Gérer les utilisateurs" : "Utilisateurs"}</MenuItem>
+              {me.role !== "client" && <MenuItem onSelect={() => window.location.assign("/utilisateurs")}><Users className="size-3" /> {me.role === "admin" ? "Gérer les utilisateurs" : "Utilisateurs"}</MenuItem>}
               <MenuItem onSelect={() => setDialog("password")}><KeyRound className="size-3" /> Changer mon mot de passe</MenuItem>
-              {desktopItems}
+              {me.role !== "client" && desktopItems}
               <MenuSeparator />
               <MenuItem onSelect={() => void logout()}><LogOut className="size-3" /> Se déconnecter</MenuItem>
             </>

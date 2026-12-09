@@ -8,6 +8,7 @@ import { defaultDataDir } from "@studioflow/storage";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import type { ProjectRole } from "../roles";
 import type { Role } from "./auth";
 
 export interface StoredInvite {
@@ -16,6 +17,8 @@ export interface StoredInvite {
   role: Role;
   /** Suggested name, pre-filled on the invitation page. */
   name?: string;
+  /** Client invitations: the project shared with the new account. */
+  project?: { id: string; access: ProjectRole };
   createdBy: string;
   createdAt: string;
   expiresAt: string;
@@ -57,7 +60,7 @@ function exclusive<T>(fn: () => Promise<T>): Promise<T> {
 
 export const listInvites = async () => (await load()).map(publicInvite);
 
-export function createInvite(input: { role: Role; name?: string; days: number; createdBy: string }): Promise<{ invite: PublicInvite; token: string }> {
+export function createInvite(input: { role: Role; name?: string; project?: StoredInvite["project"]; days: number; createdBy: string }): Promise<{ invite: PublicInvite; token: string }> {
   return exclusive(async () => {
     const token = randomBytes(24).toString("base64url");
     const now = Date.now();
@@ -66,6 +69,7 @@ export function createInvite(input: { role: Role; name?: string; days: number; c
       tokenHash: hash(token),
       role: input.role,
       ...(input.name ? { name: input.name } : {}),
+      ...(input.project && input.role === "client" ? { project: input.project } : {}),
       createdBy: input.createdBy,
       createdAt: new Date(now).toISOString(),
       expiresAt: new Date(now + input.days * 86_400_000).toISOString(),

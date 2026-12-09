@@ -14,7 +14,9 @@ bureau avec mises à jour, tests unitaires/intégration/E2E. Détails : [README]
 | Élément du cahier des charges | État | Remarque |
 | --- | --- | --- |
 | PostgreSQL + ORM (Drizzle) | ❌ | Stockage fichiers via l'interface `ProjectRepository` ; un adaptateur Drizzle/Postgres s'y branche sans toucher à l'éditeur |
-| Authentification / comptes / permissions | ⚠️ partiel | Comptes, mots de passe, rôles administrateur / éditeur. Pas de permissions par projet ni de connexion OAuth |
+| Authentification / comptes / permissions | ⚠️ partiel | Comptes, mots de passe, rôles administrateur / éditeur / client, accès par projet pour les clients (lecture en direct ou édition). Pas de connexion OAuth, pas de lien public sans compte, pas de restriction par projet pour les éditeurs de l'équipe |
+| Formulaires | ⚠️ partiel | Envoi vers StudioFlow (réponses, CSV, webhook) ou une URL. Pas encore : notification par e-mail, captcha, envoi de fichiers, message de confirmation sans quitter la page |
+| Publication / hébergement du site | ❌ | La vue client montre le site en direct, mais le site public s'obtient par l'export (ZIP) à déployer soi-même |
 | shadcn/ui dans l'UI de l'éditeur | ⚠️ partiel | Composants d'UI maison sur Radix (les mêmes primitives que shadcn/ui), pour un style sur mesure |
 | dnd-kit | ⚠️ évalué, non retenu | Contrôleur pointer maison : DnD unifié entre bibliothèque, calques et canvas zoomé/transformé (voir ARCHITECTURE.md) |
 | Monaco | ⚠️ remplacé | CodeMirror 6 (plus léger, lint intégré) |
@@ -41,7 +43,7 @@ bureau avec mises à jour, tests unitaires/intégration/E2E. Détails : [README]
 2. OAuth, organisations, permissions par projet (owner / editor / viewer), partage de projets.
 3. Historique côté serveur avec diff, restauration fine.
 4. Co-édition fusionnée (CRDT) au-dessus de la présence existante.
-5. Rich text (spans inline éditables), formulaires avec actions configurables.
+5. Rich text (spans inline éditables).
 6. CMS léger (collections) pour le blog et les produits.
 
 ## Phase 3 — IA (optionnelle, jamais requise)

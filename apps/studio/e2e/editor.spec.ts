@@ -451,3 +451,57 @@ test("site templates and 3D scenes", async ({ page: p }) => {
   await expect(p.getByTestId("editor")).toBeVisible();
   await expect(p.locator("[data-sf-frame]")).toContainText("Une cuisine de saison");
 });
+
+test("preview fits the panel, mobile menu, form answers", async ({ page: p, browser }) => {
+  await newProject(p, "E2E Formulaire");
+  await p.getByTestId("tab-add").click();
+  await p.getByTestId("tpl-navbar").click();
+  await p.getByTestId("tpl-contact").click();
+
+  // Desktop width wider than the panel: the page is scaled down, not cut off.
+  await p.setViewportSize({ width: 1100, height: 900 });
+  await p.getByTestId("mode-preview").click();
+  const iframe = p.locator('iframe[title="Aperçu de la page"]');
+  await expect(iframe).toHaveAttribute("data-scale", /^0\./);
+  const panel = (await p.getByTestId("preview").boundingBox())!;
+  const frame = (await iframe.boundingBox())!;
+  expect(frame.x + frame.width).toBeLessThanOrEqual(panel.x + panel.width + 1);
+  await expect(p.getByTestId("preview")).toContainText("réduit à");
+
+  // Mobile: links move into the ☰ menu, opened on click.
+  await p.setViewportSize({ width: 1600, height: 950 });
+  await p.getByRole("radio", { name: "Mobile" }).click();
+  const f = p.frameLocator('iframe[title="Aperçu de la page"]');
+  await expect(f.locator("#menu-mobile")).toBeHidden();
+  await f.getByRole("button", { name: "Ouvrir le menu" }).click();
+  await expect(f.locator("#menu-mobile")).toBeVisible();
+  await expect(f.locator("#menu-mobile").getByRole("link", { name: "Tarifs" })).toBeVisible();
+
+  // The form sends its answers to StudioFlow.
+  await p.getByTestId("mode-design").click();
+  await p.getByRole("radio", { name: "Desktop", exact: true }).click();
+  await p.locator("[data-sf-frame] textarea").click();
+  await p.keyboard.press("Escape");
+  await p.keyboard.press("Escape");
+  await p.getByRole("radio", { name: "StudioFlow" }).click();
+  await expect(p.getByLabel("Nom du formulaire")).toHaveValue("formulaire");
+  await waitSaved(p);
+  const id = p.url().split("/editor/")[1]!;
+
+  // A visitor of the published site (another origin, no session) sends the form.
+  const visitor = await browser.newContext();
+  const res = await visitor.request.post(`/api/f/${id}?form=formulaire`, {
+    form: { name: "Jeanne", email: "jeanne@exemple.com", message: "Bonjour !" },
+    headers: { Origin: "https://mon-site.example", Referer: "https://mon-site.example/contact" },
+  });
+  expect(res.status()).toBe(200);
+  expect(await res.text()).toContain("Retour au site");
+  const spam = await visitor.request.post(`/api/f/${id}`, { form: { name: "bot", _gotcha: "x" } });
+  expect(spam.status()).toBe(200);
+  await visitor.close();
+
+  await p.getByTestId("form-answers").click();
+  await expect(p.getByTestId("submission")).toHaveCount(1);
+  await expect(p.getByTestId("submission")).toContainText("Jeanne");
+  await expect(p.getByTestId("submission")).toContainText("https://mon-site.example/contact");
+});

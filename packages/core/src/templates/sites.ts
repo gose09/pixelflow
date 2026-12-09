@@ -4,7 +4,7 @@
  * start from one of them; everything stays editable afterwards.
  */
 import { createNode, createPage } from "../model/factory";
-import { insertFragment } from "../model/operations";
+import { deepClone, insertFragment } from "../model/operations";
 import type { Page, Project } from "../model/schema";
 import { getTemplate } from "./library";
 
@@ -237,17 +237,34 @@ export function getSiteTemplate(id: string): SiteTemplate | undefined {
 }
 
 /** Replace the static links of a navigation bar with links to the template's pages. */
+/**
+ * Point the navbar's link lists (desktop row and mobile menu) at the template's
+ * pages, keeping the style of the block's own links.
+ */
 function linkNavbar(page: Page, rootId: string, pages: SiteTemplatePage[]) {
-  const list = Object.values(page.nodes).find((n) => n.tag === "ul" && isInside(page, n.id, rootId));
-  if (!list) return;
-  for (const id of list.children) delete page.nodes[id];
-  list.children = pages.filter((p) => p.nav !== false && p.path !== "/").map((p) => {
-    const link = createNode("link", { props: { href: p.path, text: p.name }, hover: { color: "primary" } });
-    const li = createNode("container", { tag: "li", children: [link.id] });
-    page.nodes[link.id] = link;
-    page.nodes[li.id] = li;
-    return li.id;
-  });
+  const lists = Object.values(page.nodes).filter((n) => n.tag === "ul" && isInside(page, n.id, rootId));
+  for (const list of lists) {
+    const firstLi = page.nodes[list.children[0] ?? ""];
+    const model = firstLi && page.nodes[firstLi.children[0] ?? ""];
+    for (const id of list.children) removeSubtree(page, id);
+    list.children = pages.filter((p) => p.nav !== false && p.path !== "/").map((p) => {
+      const link = createNode("link", {
+        props: { href: p.path, text: p.name },
+        style: deepClone(model?.style ?? {}),
+        responsive: deepClone(model?.responsive ?? {}),
+        hover: deepClone(model?.hover ?? { color: "primary" }),
+      });
+      const li = createNode("container", { tag: "li", children: [link.id] });
+      page.nodes[link.id] = link;
+      page.nodes[li.id] = li;
+      return li.id;
+    });
+  }
+}
+
+function removeSubtree(page: Page, id: string) {
+  for (const c of page.nodes[id]?.children ?? []) removeSubtree(page, c);
+  delete page.nodes[id];
 }
 
 function isInside(page: Page, id: string, ancestor: string): boolean {

@@ -16,6 +16,8 @@ import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { CommitInput, Row, Segmented, Select, TextInput } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
+import { SubmissionsDialog } from "@/components/forms/SubmissionsDialog";
+import { useAuth } from "@/lib/auth-client";
 import { currentPage, styleTargetOf, themeOf, useEditor } from "../store";
 import { BoxModel, ColorField, PanelDatalists, Section, StyleBox, StyleInput, StyleSegmented, StyleSelect, setStyles } from "./controls";
 import { useStyleField } from "./useStyle";
@@ -42,6 +44,7 @@ export function PropertiesPanel({ section = "design" }: { section?: "design" | "
             {nodes.length === 1 && <ComponentSection />}
             {nodes.length === 1 && <ContentSection node={node} />}
             {nodes.length === 1 && isSceneShape(node.props.sceneShape) && <SceneSection node={node} />}
+            {nodes.length === 1 && node.type === "form" && <FormSection node={node} />}
             <Section title="Taille">
               <div className="grid grid-cols-2 gap-2">
                 <StyleBox k="width" label="L" title="Largeur" list="sf-size" />
@@ -474,6 +477,67 @@ export function AnimationOptions() {
 }
 
 /** "Scène 3D": three.js object drawn in the element (data-sf-3d…, see core/model/scene3d.ts). */
+const FORM_ENDPOINT_RE = /\/api\/f\/[A-Za-z0-9_-]{1,64}(\?form=([A-Za-z0-9_-]{1,40}))?$/;
+const formSlug = (s: string) =>
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "formulaire";
+
+/**
+ * Where the form sends its answers: StudioFlow (stored on this server, see
+ * app/api/f), any URL (Formspree, own backend…) or nowhere.
+ */
+function FormSection({ node }: { node: SFNode }) {
+  const project = useEditor((s) => s.project);
+  const page = useEditor((s) => currentPage(s));
+  const me = useAuth((s) => s.status?.user);
+  const [answers, setAnswers] = useState(false);
+  if (!project || !page) return null;
+  const action = node.props.action ?? "";
+  const match = FORM_ENDPOINT_RE.exec(action);
+  const mode = match ? "studioflow" : action ? "url" : "none";
+  const name = match?.[2] ?? formSlug(node.name ?? "formulaire");
+  const commit = (label: string, props: Record<string, string | undefined>) =>
+    useEditor.getState().commit(label, (_p, pg) => { for (const [k, v] of Object.entries(props)) setProp(pg, node.id, k, v); });
+  const endpoint = (n: string) => `${window.location.origin}/api/f/${project.id}?form=${formSlug(n)}`;
+  // Fields without a name are not sent by the browser.
+  const fields: SFNode[] = [];
+  const walk = (id: string) => { const n = page.nodes[id]; if (!n) return; if (n.type === "input" || n.type === "textarea") fields.push(n); n.children.forEach(walk); };
+  node.children.forEach(walk);
+  const unnamed = fields.filter((f) => !f.props.name).length;
+  const local = typeof window !== "undefined" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
+  return (
+    <Section key={node.id} title="Formulaire" defaultOpen>
+      <Row label="Envoi">
+        <Segmented className="flex-1" value={mode}
+          onChange={(v) => commit("Envoi du formulaire", v === "studioflow" ? { action: endpoint(name), method: "post" } : v === "url" ? { action: "https://", method: "post" } : { action: undefined, method: undefined })}
+          options={[
+            { value: "studioflow", label: "StudioFlow", title: "Les réponses arrivent dans StudioFlow (et votre webhook)" },
+            { value: "url", label: "URL", title: "Envoyer à une autre adresse (Formspree, votre serveur…)" },
+            { value: "none", label: "Aucun", title: "Le formulaire n’envoie rien" },
+          ]} />
+      </Row>
+      {mode === "studioflow" && (
+        <>
+          <Row label="Nom">
+            <CommitInput ariaLabel="Nom du formulaire" value={name} onCommit={(v) => commit("Nom du formulaire", { action: endpoint(v ?? "") })} />
+          </Row>
+          <p className="px-3 pb-1 text-2xs leading-snug text-muted">
+            Les réponses sont enregistrées sur ce serveur{me?.role === "client" ? "" : " et peuvent être envoyées à un webhook"}.
+            {local && " Le site publié doit pouvoir joindre ce serveur : installez StudioFlow sur un serveur accessible pour recevoir de vraies réponses."}
+          </p>
+          <div className="px-3 pb-2">
+            <Button size="sm" variant="outline" className="w-full" onClick={() => setAnswers(true)} data-testid="form-answers">Voir les réponses</Button>
+          </div>
+          <SubmissionsDialog projectId={project.id} open={answers} onOpenChange={setAnswers} canDelete canConfigure={me?.role !== "client"} />
+        </>
+      )}
+      {mode === "url" && <PropInput node={node} prop="action" label="Adresse" placeholder="https://formspree.io/f/…" />}
+      {mode !== "none" && unnamed > 0 && (
+        <p className="px-3 pb-2 text-2xs text-warn" role="status">{unnamed} champ{unnamed > 1 ? "s" : ""} sans « Nom (name) » : {unnamed > 1 ? "ils ne seront pas envoyés" : "il ne sera pas envoyé"}.</p>
+      )}
+    </Section>
+  );
+}
+
 function SceneSection({ node }: { node: SFNode }) {
   const project = useEditor((s) => s.project);
   const models = project?.assets.filter((a) => a.fileName.toLowerCase().endsWith(".glb")) ?? [];

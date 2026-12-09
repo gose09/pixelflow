@@ -55,10 +55,36 @@ export function insertFragment(page: Page, parentId: string, index: number, frag
   const parent = getNode(page, parentId);
   if (!acceptsChildren(parent)) throw new OperationError(`${parent.type} cannot contain children`);
   const fresh = cloneFragment(fragment);
+  dedupeElementIds(page, fresh);
   Object.assign(page.nodes, fresh.nodes);
   const i = Math.max(0, Math.min(index, parent.children.length));
   parent.children.splice(i, 0, fresh.rootId);
   return fresh.rootId;
+}
+
+/**
+ * HTML ids must stay unique in a page: ids of the fragment already used in the page
+ * get a suffix, and the fragment's own references (click targets, label `for`) follow.
+ */
+function dedupeElementIds(page: Page, fragment: Fragment): void {
+  const taken = new Set(Object.values(page.nodes).map((n) => n.props.elementId).filter(Boolean));
+  const renamed = new Map<string, string>();
+  for (const n of Object.values(fragment.nodes)) {
+    const id = n.props.elementId;
+    if (!id || !taken.has(id)) continue;
+    let next = id;
+    for (let i = 2; taken.has(next); i++) next = `${id}-${i}`;
+    taken.add(next);
+    renamed.set(id, next);
+    n.props.elementId = next;
+  }
+  if (!renamed.size) return;
+  for (const n of Object.values(fragment.nodes)) {
+    for (const key of ["clickTarget", "htmlFor"] as const) {
+      const v = n.props[key];
+      if (v && renamed.has(v)) n.props[key] = renamed.get(v)!;
+    }
+  }
 }
 
 export function removeNode(page: Page, id: string): void {

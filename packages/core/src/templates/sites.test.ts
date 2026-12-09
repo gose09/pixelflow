@@ -27,4 +27,18 @@ describe("site templates", () => {
     expect(code).toContain('href="/reserver"');
     expect(p.tokens.fonts.sans).toContain("serif");
   });
+
+  it("navbar: both link lists point at the pages and the ☰ button opens the mobile menu", () => {
+    const p = createProjectFromTemplate("Chez Léon", "restaurant", createProject("Chez Léon"));
+    const page = p.pages[0]!;
+    const code = generatePageFiles(p, page, "react-tailwind").map((f) => f.code).join("\n");
+    expect(code.match(/href="\/carte"/g)).toHaveLength(2);
+    expect(code).toContain('data-sf-action="toggle" data-sf-target="menu-mobile"');
+    expect(code).toMatch(/id="menu-mobile" hidden/);
+    // Old links are removed with their children (no orphan nodes).
+    const reachable = new Set<string>();
+    const walk = (id: string) => { reachable.add(id); page.nodes[id]!.children.forEach(walk); };
+    walk(page.rootId);
+    expect(Object.keys(page.nodes).length).toBe(reachable.size);
+  });
 });
